@@ -6,8 +6,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import App from './App.jsx';
-
-applySavedTheme();
+import {
+  getCurrentUser,
+} from './services/authStorage.js';
 
 async function startTaskFlow() {
   try {
@@ -34,7 +35,6 @@ async function startTaskFlow() {
 
     window.location.replace('/login.html');
   }
-
 }
 
 startTaskFlow();

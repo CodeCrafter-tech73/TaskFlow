@@ -1,16 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import TaskForm from './components/TaskForm.jsx';
 import TaskCalendar from './components/TaskCalendar.jsx';
 import TaskList from './components/TaskList.jsx';
-
-import Settings from './components/Settings.jsx';
-import {
-  applySavedTheme,
-  getTheme,
-  setTheme,
-  signOut,
-} from './services/authStorage.js';
-
+import { signOut } from './services/authStorage.js';
 import { loadTasks, saveTasks } from './services/taskStorage.js';
 
 const SAMPLE_TASKS = [
@@ -63,12 +55,6 @@ function App({ currentUser }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [message, setMessage] = useState('');
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [theme, setThemeState] = useState(() => getTheme());
-
-  useEffect(() => {
-    applySavedTheme();
-  }, []);
 
   function showMessage(text) {
     // Give the user clear feedback after an important action.
@@ -181,15 +167,9 @@ function App({ currentUser }) {
     );
   }
 
-
-  function handleThemeChange(nextTheme) {
-    setThemeState(setTheme(nextTheme));
-  }
-
 async function handleSignOut() {
   try {
     await signOut();
-
     window.location.assign('/login.html');
   } catch {
     showMessage('TaskFlow could not sign out.');
@@ -230,14 +210,9 @@ async function handleSignOut() {
               progress.
             </p>
           </div>
-          <div className="header-actions">
-            <button type="button" onClick={() => setSettingsOpen(true)}>
-              Settings
-            </button>
-            <button type="button" onClick={handleSignOut}>
-              Sign out
-            </button>
-          </div>
+          <button type="button" onClick={handleSignOut}>
+            Sign out
+          </button>
         </div>
       </header>
 
@@ -336,15 +311,6 @@ async function handleSignOut() {
           onToggleComplete={handleToggleComplete}
         />
       </section>
-
-      {settingsOpen && (
-        <Settings
-          account={currentUser}
-          theme={theme}
-          onThemeChange={handleThemeChange}
-          onClose={() => setSettingsOpen(false)}
-        />
-      )}
     </main>
   );
 }
