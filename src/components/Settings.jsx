@@ -30,7 +30,7 @@ function Settings({ account, theme, onThemeChange, onClose }) {
 
     setIsVerifying(true);
     try {
-      const verified = await verifyPassword(account.username, password);
+      const verified = await verifyPassword(password);
       if (verified) {
         setAccountUnlocked(true);
         setPassword('');
