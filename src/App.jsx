@@ -4,9 +4,12 @@ import TaskCalendar from './components/TaskCalendar.jsx';
 import TaskList from './components/TaskList.jsx';
 
 import Settings from './components/Settings.jsx';
-import { applySavedTheme, getAccount, getCurrentUser, getTheme, setTheme, signOut } from './services/authStorage.js';
-=======
-import { signOut } from './services/authStorage.js';
+import {
+  applySavedTheme,
+  getTheme,
+  setTheme,
+  signOut,
+} from './services/authStorage.js';
 
 import { loadTasks, saveTasks } from './services/taskStorage.js';
 
@@ -50,7 +53,8 @@ function getInitialTasks(userId) {
   return stored;
 }
 
-function App({ currentUserId }) {
+function App({ currentUser }) {
+  const currentUserId = currentUser.id;
   const [tasks, setTasks] = useState(() =>
     getInitialTasks(currentUserId)
   );
@@ -182,9 +186,6 @@ function App({ currentUserId }) {
     setThemeState(setTheme(nextTheme));
   }
 
-  function handleSignOut() {
-    signOut();
-=======
 async function handleSignOut() {
   try {
     await signOut();
@@ -338,7 +339,7 @@ async function handleSignOut() {
 
       {settingsOpen && (
         <Settings
-          account={getAccount(currentUserId)}
+          account={currentUser}
           theme={theme}
           onThemeChange={handleThemeChange}
           onClose={() => setSettingsOpen(false)}

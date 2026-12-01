@@ -34,11 +34,6 @@ export async function createAccount(accountDetails) {
   return true;
 }
 
-
-export async function verifyPassword(usernameInput, password) {
-  const username = normalizeUsername(usernameInput);
-  const account = readAccounts().find((item) => item.username === username);
-=======
 export async function signIn(username, password) {
   const response = await fetch('/api/sessions', {
     method: 'POST',
@@ -52,6 +47,32 @@ export async function signIn(username, password) {
     }),
   });
 
+  if (response.status === 401) {
+    return false;
+  }
+
+  if (!response.ok) {
+    const result = await readResponse(response);
+    throw new Error(
+      result.error || 'Sign in could not be completed.'
+    );
+  }
+
+  return true;
+}
+
+export async function verifyPassword(usernameInput, password) {
+  const response = await fetch('/api/sessions', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      username: usernameInput.trim().toLowerCase(),
+      password,
+    }),
+  });
 
   if (response.status === 401) {
     return false;
@@ -64,19 +85,6 @@ export async function signIn(username, password) {
       result.error || 'Sign in could not be completed.'
     );
   }
-
-
-  return true;
-}
-
-export async function signIn(usernameInput, password) {
-  if (!(await verifyPassword(usernameInput, password))) {
-    return false;
-  }
-
-  const username = normalizeUsername(usernameInput);
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ username }));
-=======
 
   return true;
 }
@@ -110,20 +118,6 @@ export async function isSignedIn() {
 }
 
 
-export function getAccount(username = getCurrentUser()) {
-  if (!username) return null;
-  const account = readAccounts().find((item) => item.username === normalizeUsername(username));
-  if (!account) return null;
-
-  return {
-    firstName: account.firstName,
-    lastName: account.lastName,
-    email: account.email,
-    phone: account.phone,
-    username: account.username,
-  };
-}
-
 export const THEME_KEY = 'taskflow-theme';
 
 export function getTheme() {
@@ -150,9 +144,6 @@ export function applySavedTheme() {
   setTheme(getTheme());
 }
 
-export function signOut() {
-  localStorage.removeItem(SESSION_KEY);
-=======
 export async function signOut() {
   const response = await fetch('/api/session', {
     method: 'DELETE',

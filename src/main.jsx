@@ -1,24 +1,13 @@
+import {
+  applySavedTheme,
+  getCurrentUser,
+} from './services/authStorage.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import App from './App.jsx';
 
-import { applySavedTheme, isSignedIn } from './services/authStorage.js';
-
 applySavedTheme();
-
-if (!isSignedIn()) {
-  window.location.replace('/login.html');
-} else {
-  createRoot(document.getElementById('root')).render(
-    <StrictMode>
-      <App />
-    </StrictMode>
-  );
-=======
-import {
-  getCurrentUser,
-} from './services/authStorage.js';
 
 async function startTaskFlow() {
   try {
@@ -34,7 +23,7 @@ async function startTaskFlow() {
       document.getElementById('root')
     ).render(
       <StrictMode>
-        <App currentUserId={currentUser.id} />
+        <App currentUser={currentUser} />
       </StrictMode>
     );
   } catch (error) {
