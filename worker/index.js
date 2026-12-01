@@ -467,66 +467,6 @@ async function deleteSession(request, env) {
   });
 }
 
-async function getAuthenticatedAccount(request, env) {
-  const sessionToken = getCookie(request, 'taskflow_session');
-  if (!sessionToken) return null;
-
-  const tokenHash = await hashSessionToken(sessionToken);
-  return env.DB
-    .prepare(
-      `SELECT users.id, users.username, users.first_name, users.last_name,
-              users.email, users.phone
-       FROM sessions
-       INNER JOIN users ON users.id = sessions.user_id
-       WHERE sessions.token_hash = ? AND sessions.expires_at > ?
-       LIMIT 1`
-    )
-    .bind(tokenHash, Date.now())
-    .first();
-}
-
-async function getAccount(request, env) {
-  const account = await getAuthenticatedAccount(request, env);
-  if (!account) return jsonResponse({ signedIn: false }, 401);
-
-  return jsonResponse({
-    account: {
-      id: account.id,
-      username: account.username,
-      firstName: account.first_name,
-      lastName: account.last_name,
-      email: account.email,
-      phone: account.phone,
-    },
-  });
-}
-
-async function verifyAccountPassword(request, env) {
-  const account = await getAuthenticatedAccount(request, env);
-  if (!account) return jsonResponse({ signedIn: false }, 401);
-
-  const credentials = await readJson(request);
-  const password = String(credentials?.password || '');
-
-  const secureAccount = await env.DB
-    .prepare(
-      'SELECT password_hash, password_salt FROM users WHERE id = ? LIMIT 1'
-    )
-    .bind(account.id)
-    .first();
-
-  if (!secureAccount) return jsonResponse({ signedIn: false }, 401);
-
-  const passwordHash = await hashPassword(
-    password,
-    base64ToBytes(secureAccount.password_salt)
-  );
-
-  return valuesMatch(passwordHash, secureAccount.password_hash)
-    ? jsonResponse({ verified: true })
-    : jsonResponse({ verified: false }, 401);
-}
-
 async function handleApiRequest(request, env) {
   const url = new URL(request.url);
 
@@ -549,20 +489,6 @@ async function handleApiRequest(request, env) {
     request.method === 'GET'
   ) {
     return getSession(request, env);
-  }
-
-  if (
-    url.pathname === '/api/account' &&
-    request.method === 'GET'
-  ) {
-    return getAccount(request, env);
-  }
-
-  if (
-    url.pathname === '/api/account/verify' &&
-    request.method === 'POST'
-  ) {
-    return verifyAccountPassword(request, env);
   }
 
   if (

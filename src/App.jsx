@@ -4,14 +4,8 @@ import TaskCalendar from './components/TaskCalendar.jsx';
 import TaskList from './components/TaskList.jsx';
 
 import Settings from './components/Settings.jsx';
-import {
-  applySavedTheme,
-  getAccount,
-  getTheme,
-  setTheme,
-  signOut,
-} from './services/authStorage.js';
 import { applySavedTheme, getAccount, getCurrentUser, getTheme, setTheme, signOut } from './services/authStorage.js';
+=======
 import { signOut } from './services/authStorage.js';
 
 import { loadTasks, saveTasks } from './services/taskStorage.js';
@@ -67,16 +61,10 @@ function App({ currentUserId }) {
   const [message, setMessage] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [theme, setThemeState] = useState(() => getTheme());
-  const [account, setAccount] = useState(null);
 
   useEffect(() => {
     applySavedTheme();
-    getAccount().then(setAccount).catch(() => setAccount(null));
   }, []);
-
-  function handleThemeChange(nextTheme) {
-    setThemeState(setTheme(nextTheme));
-  }
 
   function showMessage(text) {
     // Give the user clear feedback after an important action.
@@ -189,13 +177,6 @@ function App({ currentUserId }) {
     );
   }
 
-  async function handleSignOut() {
-    try {
-      await signOut();
-      window.location.assign('/login.html');
-    } catch {
-      showMessage('TaskFlow could not sign out.');
-    }
 
   function handleThemeChange(nextTheme) {
     setThemeState(setTheme(nextTheme));
@@ -203,6 +184,7 @@ function App({ currentUserId }) {
 
   function handleSignOut() {
     signOut();
+=======
 async function handleSignOut() {
   try {
     await signOut();
@@ -356,7 +338,7 @@ async function handleSignOut() {
 
       {settingsOpen && (
         <Settings
-          account={account}
+          account={getAccount(currentUserId)}
           theme={theme}
           onThemeChange={handleThemeChange}
           onClose={() => setSettingsOpen(false)}

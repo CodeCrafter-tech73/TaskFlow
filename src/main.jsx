@@ -2,13 +2,6 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import App from './App.jsx';
-import {
-  applySavedTheme,
-  getCurrentUser,
-} from './services/authStorage.js';
-
-applySavedTheme();
-
 
 import { applySavedTheme, isSignedIn } from './services/authStorage.js';
 
@@ -22,6 +15,7 @@ if (!isSignedIn()) {
       <App />
     </StrictMode>
   );
+=======
 import {
   getCurrentUser,
 } from './services/authStorage.js';
