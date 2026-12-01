@@ -53,7 +53,6 @@ export async function signIn(username, password) {
 
   if (!response.ok) {
     const result = await readResponse(response);
-
     throw new Error(
       result.error || 'Sign in could not be completed.'
     );

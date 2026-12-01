@@ -45,7 +45,8 @@ function getInitialTasks(userId) {
   return stored;
 }
 
-function App({ currentUserId }) {
+function App({ currentUser }) {
+  const currentUserId = currentUser.id;
   const [tasks, setTasks] = useState(() =>
     getInitialTasks(currentUserId)
   );

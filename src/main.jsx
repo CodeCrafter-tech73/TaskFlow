@@ -1,3 +1,7 @@
+import {
+  applySavedTheme,
+  getCurrentUser,
+} from './services/authStorage.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
@@ -20,7 +24,7 @@ async function startTaskFlow() {
       document.getElementById('root')
     ).render(
       <StrictMode>
-        <App currentUserId={currentUser.id} />
+        <App currentUser={currentUser} />
       </StrictMode>
     );
   } catch (error) {

@@ -1,13 +1,11 @@
-# CSC400 Task Flow Base Code
+# TaskFlow
 
-A simple task management application built with React and Vite. Tasks are stored in the browser with `localStorage` — there is no backend or database.
-
-The separate `login.html` page supports local demo account creation and sign-in. Account records and the sign-in state stay in this browser. This client-side flow is not secure authentication and should not be used to protect real accounts or data.
+TaskFlow is a React application built with Vite. The Cloudflare Worker serves the app and provides account and session APIs backed by a D1 database. Tasks are stored in the browser with `localStorage`.
 
 ## Installation
 
 ```bash
-cd csc400-task-flow-base-code-wiktor
+cd TaskFlow
 npm install
 ```
 
@@ -15,7 +13,7 @@ npm install
 
 | Command | Description |
 | --- | --- |
-| `npm.cmd run dev` | Start the development server |
+| `npm.cmd run dev` | Build the app and start the local Worker, assets, and D1 database |
 | `npm run build` | Build the app for production |
 | `npm run preview` | Preview the production build locally |
 
@@ -28,7 +26,7 @@ npm install
 - Mark a task complete or incomplete
 - Persist tasks in `localStorage`
 - Load saved tasks on startup
-- Create a browser-local demo account and sign in
+- Create an account and sign in through the Worker API
 - Validate that a title is required
 - Empty-state message when no tasks exist
 - Sample tasks on first visit
