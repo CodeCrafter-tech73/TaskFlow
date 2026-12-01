@@ -34,11 +34,6 @@ export async function createAccount(accountDetails) {
   return true;
 }
 
-
-export async function verifyPassword(usernameInput, password) {
-  const username = normalizeUsername(usernameInput);
-  const account = readAccounts().find((item) => item.username === username);
-=======
 export async function signIn(username, password) {
   const response = await fetch('/api/sessions', {
     method: 'POST',
@@ -52,7 +47,6 @@ export async function signIn(username, password) {
     }),
   });
 
-
   if (response.status === 401) {
     return false;
   }
@@ -64,19 +58,6 @@ export async function signIn(username, password) {
       result.error || 'Sign in could not be completed.'
     );
   }
-
-
-  return true;
-}
-
-export async function signIn(usernameInput, password) {
-  if (!(await verifyPassword(usernameInput, password))) {
-    return false;
-  }
-
-  const username = normalizeUsername(usernameInput);
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ username }));
-=======
 
   return true;
 }
@@ -109,50 +90,6 @@ export async function isSignedIn() {
   return Boolean(await getCurrentUser());
 }
 
-
-export function getAccount(username = getCurrentUser()) {
-  if (!username) return null;
-  const account = readAccounts().find((item) => item.username === normalizeUsername(username));
-  if (!account) return null;
-
-  return {
-    firstName: account.firstName,
-    lastName: account.lastName,
-    email: account.email,
-    phone: account.phone,
-    username: account.username,
-  };
-}
-
-export const THEME_KEY = 'taskflow-theme';
-
-export function getTheme() {
-  const saved = localStorage.getItem(THEME_KEY);
-  const themes = [
-    'red-black', 'blue-black', 'green-black', 'purple-black',
-    'orange-black', 'teal-black', 'pink-black', 'silver-black', 'gold-black',
-  ];
-  return themes.includes(saved) ? saved : 'red-black';
-}
-
-export function setTheme(theme) {
-  const themes = [
-    'red-black', 'blue-black', 'green-black', 'purple-black',
-    'orange-black', 'teal-black', 'pink-black', 'silver-black', 'gold-black',
-  ];
-  const nextTheme = themes.includes(theme) ? theme : 'red-black';
-  localStorage.setItem(THEME_KEY, nextTheme);
-  document.documentElement.dataset.theme = nextTheme;
-  return nextTheme;
-}
-
-export function applySavedTheme() {
-  setTheme(getTheme());
-}
-
-export function signOut() {
-  localStorage.removeItem(SESSION_KEY);
-=======
 export async function signOut() {
   const response = await fetch('/api/session', {
     method: 'DELETE',
