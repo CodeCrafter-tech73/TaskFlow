@@ -9,6 +9,23 @@ import {
 
 applySavedTheme();
 
+
+import { applySavedTheme, isSignedIn } from './services/authStorage.js';
+
+applySavedTheme();
+
+if (!isSignedIn()) {
+  window.location.replace('/login.html');
+} else {
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  );
+import {
+  getCurrentUser,
+} from './services/authStorage.js';
+
 async function startTaskFlow() {
   try {
     const currentUser =
@@ -34,6 +51,7 @@ async function startTaskFlow() {
 
     window.location.replace('/login.html');
   }
+
 }
 
 startTaskFlow();

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import TaskForm from './components/TaskForm.jsx';
 import TaskCalendar from './components/TaskCalendar.jsx';
 import TaskList from './components/TaskList.jsx';
+
 import Settings from './components/Settings.jsx';
 import {
   applySavedTheme,
@@ -10,6 +11,9 @@ import {
   setTheme,
   signOut,
 } from './services/authStorage.js';
+import { applySavedTheme, getAccount, getCurrentUser, getTheme, setTheme, signOut } from './services/authStorage.js';
+import { signOut } from './services/authStorage.js';
+
 import { loadTasks, saveTasks } from './services/taskStorage.js';
 
 const SAMPLE_TASKS = [
@@ -192,7 +196,22 @@ function App({ currentUserId }) {
     } catch {
       showMessage('TaskFlow could not sign out.');
     }
+
+  function handleThemeChange(nextTheme) {
+    setThemeState(setTheme(nextTheme));
   }
+
+  function handleSignOut() {
+    signOut();
+async function handleSignOut() {
+  try {
+    await signOut();
+
+    window.location.assign('/login.html');
+  } catch {
+    showMessage('TaskFlow could not sign out.');
+  }
+}
 
   const normalizedSearch = searchText.trim().toLowerCase();
 
