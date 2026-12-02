@@ -1,6 +1,20 @@
 # TaskFlow
 
-TaskFlow is a React application built with Vite. The Cloudflare Worker serves the app and provides account and session APIs backed by a D1 database. Tasks are stored in the browser with `localStorage`.
+TaskFlow is a React application built with Vite. The Cloudflare Worker serves the app and provides account, session, and task APIs backed by a D1 database. Tasks are stored per account in D1 so they can be accessed across devices. Existing browser-stored tasks for the signed-in account are merged into D1 the first time that browser syncs.
+
+`npm run dev` uses Wrangler's local D1 database and applies pending migrations locally before starting the development server. Data in that local database is not shared with the deployed app or other computers. Tasks created in local development are not automatically transferred to the remote database.
+
+```bash
+npm run dev
+```
+
+For cross-device sync, build the app, apply migrations to the remote D1 database, and deploy the Worker:
+
+```bash
+npm run build
+npx wrangler d1 migrations apply taskflow-db --remote
+npx wrangler deploy
+```
 
 ## Installation
 
@@ -16,16 +30,22 @@ npm install
 | `npm.cmd run dev` | Build the app and start the local Worker, assets, and D1 database |
 | `npm run build` | Build the app for production |
 | `npm run preview` | Preview the production build locally |
+| `npx wrangler d1 migrations apply taskflow-db --local` | Apply pending migrations to the local D1 database |
+| `npx wrangler d1 migrations apply taskflow-db --remote` | Apply pending migrations to the deployed D1 database |
+| `npx wrangler deploy` | Deploy the Worker and built app assets |
 
 ## Current Features
 
 - Create a new task (title, description, due date, priority)
+- Add optional contact details and USD budget information to tasks
+- View date-based budget totals and weekly/monthly breakdowns in the yearly overview
 - Display all tasks
 - Edit an existing task
 - Delete a task (with confirmation)
 - Mark a task complete or incomplete
-- Persist tasks in `localStorage`
-- Load saved tasks on startup
+- Persist tasks in D1, scoped to the signed-in account
+- Merge existing browser-stored tasks into D1 on first sync
+- Load account tasks from D1 on startup across devices
 - Create an account and sign in through the Worker API
 - Validate that a title is required
 - Empty-state message when no tasks exist
@@ -34,11 +54,17 @@ npm install
 ## Folder Structure
 
 ```
-csc400-task-flow-base-code-wiktor/
+TaskFlow/
 ├── index.html
 ├── package.json
 ├── vite.config.js
 ├── README.md
+├── migrations/
+│   ├── 0001_accounts.sql
+│   ├── 0002_tasks.sql
+│   └── 0003_task_contact_budget.sql
+├── worker/
+│   └── index.js
 └── src/
     ├── App.jsx
     ├── main.jsx
@@ -48,6 +74,7 @@ csc400-task-flow-base-code-wiktor/
     │   ├── TaskList.jsx
     │   └── TaskItem.jsx
     └── services/
+        ├── authStorage.js
         └── taskStorage.js
 ```
 
@@ -59,4 +86,3 @@ csc400-task-flow-base-code-wiktor/
 - Add categories or tags
 - Due-date reminders
 - Export / import tasks as JSON
-- Connect to a backend API for multi-device sync

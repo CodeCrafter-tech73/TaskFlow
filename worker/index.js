@@ -387,23 +387,20 @@ async function createSession(request, env) {
   );
 }
 
-async function getSession(request, env) {
+async function getAuthenticatedUser(request, env) {
   const sessionToken = getCookie(
     request,
     'taskflow_session'
   );
 
   if (!sessionToken) {
-    return jsonResponse(
-      { signedIn: false },
-      401
-    );
+    return null;
   }
 
   const tokenHash =
     await hashSessionToken(sessionToken);
 
-  const account = await env.DB
+  return env.DB
     .prepare(
       `SELECT
         users.id,
@@ -417,15 +414,25 @@ async function getSession(request, env) {
     )
     .bind(tokenHash, Date.now())
     .first();
+}
+
+async function getSession(request, env) {
+  const sessionToken = getCookie(
+    request,
+    'taskflow_session'
+  );
+  const account = await getAuthenticatedUser(request, env);
 
   if (!account) {
     return jsonResponse(
       { signedIn: false },
       401,
-      {
-        'Set-Cookie':
-          createExpiredSessionCookie(request),
-      }
+      sessionToken
+        ? {
+          'Set-Cookie':
+            createExpiredSessionCookie(request),
+        }
+        : {}
     );
   }
 
@@ -467,8 +474,530 @@ async function deleteSession(request, env) {
   });
 }
 
+function taskFromRow(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    dueDate: row.due_date,
+    priority: row.priority,
+    completed: Boolean(row.completed),
+    contactEnabled: Boolean(row.contact_enabled),
+    contactPhone: row.contact_phone,
+    contactEmail: row.contact_email,
+    contactAddress: row.contact_address,
+    budgetEnabled: Boolean(row.budget_enabled),
+    budgetAmount: row.budget_amount,
+    updatedAt: row.updated_at,
+  };
+}
+
+function validateTask(task) {
+  if (!task || typeof task !== 'object') {
+    return { error: 'Invalid task.' };
+  }
+
+  const id = typeof task.id === 'string' ? task.id.trim() : '';
+  const title =
+    typeof task.title === 'string' ? task.title.trim() : '';
+  const description =
+    typeof task.description === 'string'
+      ? task.description
+      : '';
+  const dueDate =
+    typeof task.dueDate === 'string' ? task.dueDate : '';
+  const priority = task.priority;
+  const contactEnabled =
+    task.contactEnabled === undefined ? false : task.contactEnabled;
+  const contactPhone =
+    task.contactPhone === undefined ? '' : task.contactPhone;
+  const contactEmail =
+    task.contactEmail === undefined ? '' : task.contactEmail;
+  const contactAddress =
+    task.contactAddress === undefined ? '' : task.contactAddress;
+  const budgetEnabled =
+    task.budgetEnabled === undefined ? false : task.budgetEnabled;
+  const budgetAmount =
+    task.budgetAmount === undefined ? '' : task.budgetAmount;
+
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) {
+    return { error: 'Invalid task ID.' };
+  }
+
+  if (!title) {
+    return { error: 'A task title is required.' };
+  }
+
+  if (
+    dueDate &&
+    !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)
+  ) {
+    return { error: 'Invalid task due date.' };
+  }
+
+  if (!['low', 'medium', 'high'].includes(priority)) {
+    return { error: 'Invalid task priority.' };
+  }
+
+  if (typeof task.completed !== 'boolean') {
+    return { error: 'Invalid task completion status.' };
+  }
+
+  if (
+    typeof contactEnabled !== 'boolean' ||
+    typeof budgetEnabled !== 'boolean'
+  ) {
+    return { error: 'Invalid optional task section.' };
+  }
+
+  if (
+    typeof contactPhone !== 'string' ||
+    typeof contactEmail !== 'string' ||
+    typeof contactAddress !== 'string' ||
+    typeof budgetAmount !== 'string'
+  ) {
+    return { error: 'Invalid optional task details.' };
+  }
+
+  const normalizedBudgetAmount = budgetAmount.trim();
+
+  if (
+    budgetEnabled &&
+    normalizedBudgetAmount &&
+    !/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(
+      normalizedBudgetAmount
+    )
+  ) {
+    return {
+      error: 'Budget must be a non-negative USD amount with up to two decimal places.',
+    };
+  }
+
+  return {
+    task: {
+      id,
+      title,
+      description,
+      dueDate,
+      priority,
+      completed: task.completed,
+      contactEnabled,
+      contactPhone: contactEnabled ? contactPhone.trim() : '',
+      contactEmail: contactEnabled ? contactEmail.trim() : '',
+      contactAddress: contactEnabled ? contactAddress.trim() : '',
+      budgetEnabled,
+      budgetAmount: budgetEnabled ? normalizedBudgetAmount : '',
+    },
+  };
+}
+
+function taskInsertStatement(env, userId, task, createdAt) {
+  return env.DB
+    .prepare(
+      `INSERT OR IGNORE INTO tasks (
+        id,
+        user_id,
+        title,
+        description,
+        due_date,
+        priority,
+        completed,
+        contact_enabled,
+        contact_phone,
+        contact_email,
+        contact_address,
+        budget_enabled,
+        budget_amount,
+        created_at,
+        updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      task.id,
+      userId,
+      task.title,
+      task.description,
+      task.dueDate,
+      task.priority,
+      task.completed ? 1 : 0,
+      task.contactEnabled ? 1 : 0,
+      task.contactPhone,
+      task.contactEmail,
+      task.contactAddress,
+      task.budgetEnabled ? 1 : 0,
+      task.budgetAmount,
+      createdAt,
+      createdAt
+    );
+}
+
+async function getUserTasks(env, userId) {
+  const { results } = await env.DB
+    .prepare(
+      `SELECT
+        id,
+        title,
+        description,
+        due_date,
+        priority,
+        completed,
+        contact_enabled,
+        contact_phone,
+        contact_email,
+        contact_address,
+        budget_enabled,
+        budget_amount,
+        updated_at
+       FROM tasks
+       WHERE user_id = ?
+       ORDER BY created_at, id`
+    )
+    .bind(userId)
+    .all();
+
+  return results.map(taskFromRow);
+}
+
+async function synchronizeTasks(request, env) {
+  const account = await getAuthenticatedUser(request, env);
+
+  if (!account) {
+    const hasSessionCookie = Boolean(
+      getCookie(request, 'taskflow_session')
+    );
+    return jsonResponse(
+      { error: 'Sign in to access your tasks.' },
+      401,
+      hasSessionCookie
+        ? {
+            'Set-Cookie':
+              createExpiredSessionCookie(request),
+          }
+        : {}
+    );
+  }
+
+  const payload = await readJson(request);
+
+  if (
+    !payload ||
+    (payload.legacyTasks !== null &&
+      !Array.isArray(payload.legacyTasks)) ||
+    !Array.isArray(payload.defaultTasks)
+  ) {
+    return jsonResponse(
+      { error: 'Invalid task synchronization data.' },
+      400
+    );
+  }
+
+  const legacyTasks =
+    payload.legacyTasks === null
+      ? null
+      : payload.legacyTasks.map(validateTask);
+  const defaultTasks = payload.defaultTasks.map(validateTask);
+
+  if (
+    legacyTasks?.some((result) => result.error) ||
+    defaultTasks.some((result) => result.error)
+  ) {
+    return jsonResponse(
+      { error: 'Task synchronization contains invalid tasks.' },
+      400
+    );
+  }
+
+  const createdAt = Date.now();
+  const statements = [];
+
+  for (const result of legacyTasks || []) {
+    statements.push(
+      taskInsertStatement(env, account.id, result.task, createdAt)
+    );
+  }
+
+  if (legacyTasks === null) {
+    for (const result of defaultTasks) {
+      const task = result.task;
+      statements.push(
+        env.DB
+          .prepare(
+            `INSERT OR IGNORE INTO tasks (
+              id,
+              user_id,
+              title,
+              description,
+              due_date,
+              priority,
+              completed,
+              contact_enabled,
+              contact_phone,
+              contact_email,
+              contact_address,
+              budget_enabled,
+              budget_amount,
+              created_at,
+              updated_at
+            )
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+            WHERE EXISTS (
+              SELECT 1
+              FROM users
+              WHERE id = ?
+                AND tasks_initialized = 0
+            )`
+          )
+          .bind(
+            task.id,
+            account.id,
+            task.title,
+            task.description,
+            task.dueDate,
+            task.priority,
+            task.completed ? 1 : 0,
+            task.contactEnabled ? 1 : 0,
+            task.contactPhone,
+            task.contactEmail,
+            task.contactAddress,
+            task.budgetEnabled ? 1 : 0,
+            task.budgetAmount,
+            createdAt,
+            createdAt,
+            account.id
+          )
+      );
+    }
+  }
+
+  statements.push(
+    env.DB
+      .prepare(
+        `UPDATE users
+         SET tasks_initialized = 1
+         WHERE id = ?`
+      )
+      .bind(account.id)
+  );
+
+  await env.DB.batch(statements);
+
+  return jsonResponse({
+    tasks: await getUserTasks(env, account.id),
+  });
+}
+
+async function createTask(request, env) {
+  const account = await getAuthenticatedUser(request, env);
+
+  if (!account) {
+    return jsonResponse(
+      { error: 'Sign in to access your tasks.' },
+      401
+    );
+  }
+
+  const payload = await readJson(request);
+  const result = validateTask(payload);
+
+  if (result.error) {
+    return jsonResponse({ error: result.error }, 400);
+  }
+
+  const task = result.task;
+  const now = Date.now();
+  const insertResult = await env.DB
+    .prepare(
+      `INSERT OR IGNORE INTO tasks (
+        id,
+        user_id,
+        title,
+        description,
+        due_date,
+        priority,
+        completed,
+        contact_enabled,
+        contact_phone,
+        contact_email,
+        contact_address,
+        budget_enabled,
+        budget_amount,
+        created_at,
+        updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      task.id,
+      account.id,
+      task.title,
+      task.description,
+      task.dueDate,
+      task.priority,
+      task.completed ? 1 : 0,
+      task.contactEnabled ? 1 : 0,
+      task.contactPhone,
+      task.contactEmail,
+      task.contactAddress,
+      task.budgetEnabled ? 1 : 0,
+      task.budgetAmount,
+      now,
+      now
+    )
+    .run();
+
+  if (!insertResult.meta.changes) {
+    return jsonResponse(
+      { error: 'A task with that ID already exists.' },
+      409
+    );
+  }
+
+  return jsonResponse(
+    { task: { ...task, updatedAt: now } },
+    201
+  );
+}
+
+async function updateTask(request, env, taskId) {
+  const account = await getAuthenticatedUser(request, env);
+
+  if (!account) {
+    return jsonResponse(
+      { error: 'Sign in to access your tasks.' },
+      401
+    );
+  }
+
+  const payload = await readJson(request);
+  const result = validateTask(payload);
+
+  if (result.error) {
+    return jsonResponse({ error: result.error }, 400);
+  }
+
+  const task = result.task;
+
+  if (task.id !== taskId) {
+    return jsonResponse(
+      { error: 'Task ID does not match the request.' },
+      400
+    );
+  }
+
+  const updatedAt = Date.now();
+  const updateResult = await env.DB
+    .prepare(
+      `UPDATE tasks
+       SET title = ?,
+           description = ?,
+           due_date = ?,
+           priority = ?,
+           completed = ?,
+           contact_enabled = ?,
+           contact_phone = ?,
+           contact_email = ?,
+           contact_address = ?,
+           budget_enabled = ?,
+           budget_amount = ?,
+           updated_at = ?
+       WHERE id = ?
+         AND user_id = ?`
+    )
+    .bind(
+      task.title,
+      task.description,
+      task.dueDate,
+      task.priority,
+      task.completed ? 1 : 0,
+      task.contactEnabled ? 1 : 0,
+      task.contactPhone,
+      task.contactEmail,
+      task.contactAddress,
+      task.budgetEnabled ? 1 : 0,
+      task.budgetAmount,
+      updatedAt,
+      task.id,
+      account.id
+    )
+    .run();
+
+  if (!updateResult.meta.changes) {
+    return jsonResponse({ error: 'Task not found.' }, 404);
+  }
+
+  return jsonResponse({
+    task: { ...task, updatedAt },
+  });
+}
+
+async function deleteTask(request, env, taskId) {
+  const account = await getAuthenticatedUser(request, env);
+
+  if (!account) {
+    return jsonResponse(
+      { error: 'Sign in to access your tasks.' },
+      401
+    );
+  }
+
+  const deleteResult = await env.DB
+    .prepare(
+      `DELETE FROM tasks
+       WHERE id = ?
+         AND user_id = ?`
+    )
+    .bind(taskId, account.id)
+    .run();
+
+  if (!deleteResult.meta.changes) {
+    return jsonResponse({ error: 'Task not found.' }, 404);
+  }
+
+  return jsonResponse({ deleted: true });
+}
+
+async function handleTaskRequest(request, env) {
+  const url = new URL(request.url);
+
+  if (
+    url.pathname === '/api/tasks/sync' &&
+    request.method === 'POST'
+  ) {
+    return synchronizeTasks(request, env);
+  }
+
+  if (
+    url.pathname === '/api/tasks' &&
+    request.method === 'POST'
+  ) {
+    return createTask(request, env);
+  }
+
+  const match = url.pathname.match(
+    /^\/api\/tasks\/([a-zA-Z0-9_-]{1,128})$/
+  );
+
+  if (match && request.method === 'PUT') {
+    return updateTask(request, env, match[1]);
+  }
+
+  if (match && request.method === 'DELETE') {
+    return deleteTask(request, env, match[1]);
+  }
+
+  return jsonResponse(
+    { error: 'Task API route not found.' },
+    404
+  );
+}
+
 async function handleApiRequest(request, env) {
   const url = new URL(request.url);
+
+  if (url.pathname.startsWith('/api/tasks')) {
+    return handleTaskRequest(request, env);
+  }
 
   if (
     url.pathname === '/api/accounts' &&

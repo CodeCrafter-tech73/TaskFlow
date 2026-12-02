@@ -1,0 +1,19 @@
+ALTER TABLE tasks
+ADD COLUMN contact_enabled INTEGER NOT NULL DEFAULT 0
+CHECK (contact_enabled IN (0, 1));
+
+ALTER TABLE tasks
+ADD COLUMN contact_phone TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE tasks
+ADD COLUMN contact_email TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE tasks
+ADD COLUMN contact_address TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE tasks
+ADD COLUMN budget_enabled INTEGER NOT NULL DEFAULT 0
+CHECK (budget_enabled IN (0, 1));
+
+ALTER TABLE tasks
+ADD COLUMN budget_amount TEXT NOT NULL DEFAULT '';

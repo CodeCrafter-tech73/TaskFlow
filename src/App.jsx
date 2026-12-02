@@ -1,13 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import TaskForm from './components/TaskForm.jsx';
 import TaskCalendar from './components/TaskCalendar.jsx';
+import BudgetWidget from './components/BudgetWidget.jsx';
 import TaskList from './components/TaskList.jsx';
 import { signOut } from './services/authStorage.js';
-import { loadTasks, saveTasks } from './services/taskStorage.js';
+import {
+  createTask,
+  deleteTask,
+  loadTasks,
+  updateTask,
+} from './services/taskStorage.js';
 
 const SAMPLE_TASKS = [
   {
-    id: crypto.randomUUID(),
+    id: 'sample-groceries',
     title: 'Buy groceries',
     description: 'Milk, eggs, bread, and coffee.',
     dueDate: '2026-07-20',
@@ -15,7 +21,7 @@ const SAMPLE_TASKS = [
     completed: false,
   },
   {
-    id: crypto.randomUUID(),
+    id: 'sample-project-report',
     title: 'Finish project report',
     description: 'Write the summary section and proofread.',
     dueDate: '2026-07-18',
@@ -23,7 +29,7 @@ const SAMPLE_TASKS = [
     completed: false,
   },
   {
-    id: crypto.randomUUID(),
+    id: 'sample-dentist',
     title: 'Call the dentist',
     description: 'Schedule a cleaning appointment.',
     dueDate: '2026-07-25',
@@ -32,90 +38,128 @@ const SAMPLE_TASKS = [
   },
 ];
 
-function getInitialTasks(userId) {
-  // Load only the task data belonging to the identified user.
-  const stored = loadTasks(userId);
-
-  if (stored === null) {
-    // New prototype users receive sample tasks.
-    saveTasks(userId, SAMPLE_TASKS);
-    return SAMPLE_TASKS;
-  }
-
-  return stored;
-}
-
 function App({ currentUser }) {
   const currentUserId = currentUser.id;
-  const [tasks, setTasks] = useState(() =>
-    getInitialTasks(currentUserId)
-  );
+  const [tasks, setTasks] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [editingTask, setEditingTask] = useState(null);
+  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [message, setMessage] = useState('');
+  const [displayedMonth, setDisplayedMonth] = useState(() => {
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
+  const taskFormDialogRef = useRef(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    setIsLoading(true);
+    setLoadError('');
+
+    loadTasks(currentUserId, SAMPLE_TASKS)
+      .then((loadedTasks) => {
+        if (!cancelled) {
+          setTasks(loadedTasks);
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setLoadError(error.message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUserId, loadAttempt]);
+
+  useEffect(() => {
+    const dialog = taskFormDialogRef.current;
+
+    if (!dialog) {
+      return;
+    }
+
+    if (isTaskFormOpen && !dialog.open) {
+      dialog.showModal();
+    } else if (!isTaskFormOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [isTaskFormOpen]);
 
   function showMessage(text) {
-    // Give the user clear feedback after an important action.
     setMessage(text);
   }
 
-  function handleSave(taskData) {
-    let updatedTasks;
+  async function handleSave(taskData) {
+    try {
+      if (editingTask) {
+        const savedTask = await updateTask({
+          ...editingTask,
+          ...taskData,
+        });
 
-    if (editingTask) {
-      updatedTasks = tasks.map((task) =>
-        task.id === editingTask.id
-          ? {
-              ...task,
-              title: taskData.title,
-              description: taskData.description,
-              dueDate: taskData.dueDate,
-              priority: taskData.priority,
-            }
-          : task
-      );
+        setTasks((currentTasks) =>
+          currentTasks.map((task) =>
+            task.id === savedTask.id ? savedTask : task
+          )
+        );
+        setEditingTask(null);
+        showMessage('Task updated successfully.');
+      } else {
+        const savedTask = await createTask({
+          id: crypto.randomUUID(),
+          ...taskData,
+          completed: false,
+        });
 
-      setEditingTask(null);
-      showMessage('Task updated successfully.');
-    } else {
-      const newTask = {
-        id: crypto.randomUUID(),
-        title: taskData.title,
-        description: taskData.description,
-        dueDate: taskData.dueDate,
-        priority: taskData.priority,
-        completed: false,
-      };
+        setTasks((currentTasks) => [...currentTasks, savedTask]);
+        showMessage('Task created successfully.');
+      }
 
-      updatedTasks = [...tasks, newTask];
-      showMessage('Task created successfully.');
+      setIsTaskFormOpen(false);
+      return true;
+    } catch (error) {
+      showMessage(error.message);
+      return false;
     }
-
-    setTasks(updatedTasks);
-
-    // Save the updated tasks under the current user's storage key.
-    saveTasks(currentUserId, updatedTasks);
   }
 
   function handleEdit(task) {
     setEditingTask(task);
     setMessage('');
-
-    // Move the user back to the task form.
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth',
-    });
+    setIsTaskFormOpen(true);
   }
 
-  function handleCancelEdit() {
+  function handleAddTask() {
+    setEditingTask(null);
+    setMessage('');
+    setIsTaskFormOpen(true);
+  }
+
+  function handleCancelTaskForm() {
+    setIsTaskFormOpen(false);
+
+    if (!editingTask) {
+      return;
+    }
+
     setEditingTask(null);
     showMessage('Task editing canceled.');
   }
 
-  function handleDelete(id) {
+  async function handleDelete(id) {
     const confirmed = window.confirm(
       'Are you sure you want to permanently delete this task?'
     );
@@ -124,57 +168,101 @@ function App({ currentUser }) {
       return;
     }
 
-    const updatedTasks = tasks.filter((task) => task.id !== id);
+    try {
+      await deleteTask(id);
+      setTasks((currentTasks) =>
+        currentTasks.filter((task) => task.id !== id)
+      );
+      showMessage('Task deleted successfully.');
 
-    setTasks(updatedTasks);
-    saveTasks(currentUserId, updatedTasks);
-    showMessage('Task deleted successfully.');
-
-    if (editingTask && editingTask.id === id) {
-      setEditingTask(null);
+      if (editingTask && editingTask.id === id) {
+        setEditingTask(null);
+      }
+    } catch (error) {
+      showMessage(error.message);
     }
   }
 
-  function handleRemoveFromCalendar(id) {
-    const updatedTasks = tasks.map((task) =>
-      task.id === id ? { ...task, dueDate: '' } : task
-    );
+  async function handleRemoveFromCalendar(id) {
+    const task = tasks.find((currentTask) => currentTask.id === id);
 
-    setTasks(updatedTasks);
-    saveTasks(currentUserId, updatedTasks);
-    showMessage('Task removed from the calendar.');
+    if (!task) {
+      return;
+    }
+
+    try {
+      const savedTask = await updateTask({
+        ...task,
+        dueDate: '',
+      });
+      setTasks((currentTasks) =>
+        currentTasks.map((currentTask) =>
+          currentTask.id === savedTask.id ? savedTask : currentTask
+        )
+      );
+      showMessage('Task removed from the calendar.');
+    } catch (error) {
+      showMessage(error.message);
+    }
   }
 
-  function handleToggleComplete(id) {
+  async function handleToggleComplete(id) {
     const selectedTask = tasks.find((task) => task.id === id);
 
-    const updatedTasks = tasks.map((task) =>
-      task.id === id
-        ? {
-            ...task,
-            completed: !task.completed,
-          }
-        : task
-    );
+    if (!selectedTask) {
+      return;
+    }
 
-    setTasks(updatedTasks);
-    saveTasks(currentUserId, updatedTasks);
+    try {
+      const savedTask = await updateTask({
+        ...selectedTask,
+        completed: !selectedTask.completed,
+      });
+      setTasks((currentTasks) =>
+        currentTasks.map((task) =>
+          task.id === savedTask.id ? savedTask : task
+        )
+      );
+      showMessage(
+        selectedTask.completed
+          ? 'Task returned to the active list.'
+          : 'Task marked as completed.'
+      );
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
 
-    showMessage(
-      selectedTask?.completed
-        ? 'Task returned to the active list.'
-        : 'Task marked as completed.'
+  async function handleSignOut() {
+    try {
+      await signOut();
+      window.location.assign('/login.html');
+    } catch {
+      showMessage('TaskFlow could not sign out.');
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <main className="app">
+        <p role="status">Loading your tasks...</p>
+      </main>
     );
   }
 
-async function handleSignOut() {
-  try {
-    await signOut();
-    window.location.assign('/login.html');
-  } catch {
-    showMessage('TaskFlow could not sign out.');
+  if (loadError) {
+    return (
+      <main className="app">
+        <p className="error" role="alert">{loadError}</p>
+        <button
+          type="button"
+          onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+        >
+          Retry loading tasks
+        </button>
+      </main>
+    );
   }
-}
 
   const normalizedSearch = searchText.trim().toLowerCase();
 
@@ -226,11 +314,23 @@ async function handleSignOut() {
         </p>
       )}
 
-      <TaskForm
-        onSubmit={handleSave}
-        editingTask={editingTask}
-        onCancel={handleCancelEdit}
-      />
+      <button type="button" onClick={handleAddTask}>
+        Add Task
+      </button>
+
+      <dialog
+        ref={taskFormDialogRef}
+        className="task-dialog"
+        aria-labelledby="task-form-heading"
+        onCancel={handleCancelTaskForm}
+        onClose={() => setIsTaskFormOpen(false)}
+      >
+        <TaskForm
+          onSubmit={handleSave}
+          editingTask={editingTask}
+          onCancel={handleCancelTaskForm}
+        />
+      </dialog>
 
       <section
         className="task-section"
@@ -244,10 +344,15 @@ async function handleSignOut() {
           </span>
         </div>
 
-        <TaskCalendar
-          tasks={tasks}
-          onRemoveTask={handleRemoveFromCalendar}
-        />
+        <div className="calendar-budget-layout">
+          <TaskCalendar
+            tasks={tasks}
+            onRemoveTask={handleRemoveFromCalendar}
+            displayedMonth={displayedMonth}
+            onDisplayedMonthChange={setDisplayedMonth}
+          />
+          <BudgetWidget tasks={tasks} displayedMonth={displayedMonth} />
+        </div>
 
         <div className="task-controls">
           <div className="control-field search-field">

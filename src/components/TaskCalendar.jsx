@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function toDateKey(date) {
@@ -9,11 +7,13 @@ function toDateKey(date) {
   return `${year}-${month}-${day}`;
 }
 
-function TaskCalendar({ tasks, onRemoveTask }) {
-  const [month, setMonth] = useState(() => {
-    const today = new Date();
-    return new Date(today.getFullYear(), today.getMonth(), 1);
-  });
+function TaskCalendar({
+  tasks,
+  onRemoveTask,
+  displayedMonth,
+  onDisplayedMonthChange,
+}) {
+  const month = displayedMonth;
   const monthLabel = month.toLocaleDateString('en-US', {
     month: 'long',
     year: 'numeric',
@@ -40,14 +40,16 @@ function TaskCalendar({ tasks, onRemoveTask }) {
   }, {});
 
   function changeMonth(offset) {
-    setMonth((currentMonth) =>
+    onDisplayedMonthChange((currentMonth) =>
       new Date(currentMonth.getFullYear(), currentMonth.getMonth() + offset, 1)
     );
   }
 
   function showCurrentMonth() {
     const today = new Date();
-    setMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+    onDisplayedMonthChange(
+      new Date(today.getFullYear(), today.getMonth(), 1)
+    );
   }
 
   return (
