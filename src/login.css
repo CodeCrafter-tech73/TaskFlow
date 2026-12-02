@@ -4,8 +4,8 @@
 
 body {
   margin: 0;
-  color: #f5f5f5;
-  background: #0d0d0d;
+  color: #17231f;
+  background: #f7f8f4;
   font-family: 'Trebuchet MS', Arial, sans-serif;
   line-height: 1.5;
 }
@@ -29,9 +29,9 @@ input {
   min-height: 100vh;
   padding: 38px clamp(28px, 6vw, 88px) 32px;
   overflow: hidden;
-  color: #ffffff;
-  background-color: #b71c1c;
-  background-image: linear-gradient(135deg, transparent 62%, rgba(78, 0, 0, 0.18) 62%),
+  color: #f3f5e9;
+  background-color: #176b55;
+  background-image: linear-gradient(135deg, transparent 62%, rgba(12, 57, 48, 0.18) 62%),
     repeating-linear-gradient(0deg, transparent 0 39px, rgba(255, 255, 255, 0.045) 40px);
 }
 
@@ -74,7 +74,7 @@ input {
 
 .eyebrow {
   margin: 0 0 18px;
-  color: #ff8a80;
+  color: #c8d8a4;
 }
 
 .aside-copy h1 {
@@ -88,12 +88,12 @@ input {
 .aside-copy > p:last-child {
   max-width: 300px;
   margin: 22px 0 0;
-  color: #f3d6d5;
+  color: #d7e3d8;
   font-size: 15px;
 }
 
 .aside-index {
-  color: #ff8a80;
+  color: #c8d8a4;
   font-size: 10px;
 }
 
@@ -104,7 +104,6 @@ input {
   align-items: center;
   min-width: 0;
   padding: 52px clamp(28px, 7vw, 100px) 20px;
-  background: #0d0d0d;
 }
 
 .auth-form-wrap {
@@ -115,7 +114,7 @@ input {
 
 .form-kicker {
   margin: 0 0 12px;
-  color: #ef5350;
+  color: #497967;
   font-size: 10px;
 }
 
@@ -129,7 +128,7 @@ input {
 
 .form-description {
   margin: 9px 0 30px;
-  color: #aaa;
+  color: #65726b;
   font-size: 14px;
 }
 
@@ -154,7 +153,7 @@ input {
 }
 
 .auth-field label {
-  color: #ffffff;
+  color: #35443d;
   font-size: 12px;
   font-weight: 700;
 }
@@ -163,16 +162,16 @@ input {
   width: 100%;
   min-height: 45px;
   padding: 10px 12px;
-  border: 1px solid #555;
+  border: 1px solid #cbd4ce;
   border-radius: 2px;
   outline: none;
-  color: #f5f5f5;
-  background: #191919;
+  color: #17231f;
+  background: #fff;
 }
 
 .auth-field input:focus {
-  border-color: #ff5252;
-  box-shadow: 0 0 0 3px rgba(255, 82, 82, 0.16);
+  border-color: #176b55;
+  box-shadow: 0 0 0 3px rgba(23, 107, 85, 0.12);
 }
 
 .primary-button {
@@ -180,14 +179,14 @@ input {
   border: 0;
   border-radius: 2px;
   color: #fff;
-  background: #b71c1c;
+  background: #176b55;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 140ms ease;
 }
 
 .primary-button:hover:not(:disabled) {
-  background: #d32f2f;
+  background: #10513f;
 }
 
 .primary-button:disabled {
@@ -201,16 +200,16 @@ input {
 }
 
 .error-message {
-  color: #ff8a80;
+  color: #a22d2d;
 }
 
 .success-message {
-  color: #ef5350;
+  color: #176b55;
 }
 
 .mode-switch {
   margin: 22px 0 0;
-  color: #aaa;
+  color: #65726b;
   font-size: 13px;
   text-align: center;
 }
@@ -218,7 +217,7 @@ input {
 .mode-switch button {
   padding: 0;
   border: 0;
-  color: #ef5350;
+  color: #176b55;
   background: transparent;
   font-weight: 700;
   cursor: pointer;
@@ -232,13 +231,13 @@ input {
   width: 100%;
   max-width: 430px;
   padding-top: 20px;
-  color: #888;
+  color: #748078;
   font-size: 11px;
 }
 
 .auth-footer span {
   padding: 0 5px;
-  color: #ef5350;
+  color: #176b55;
 }
 
 @media (max-width: 760px) {
