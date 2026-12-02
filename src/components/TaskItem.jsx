@@ -1,3 +1,8 @@
+import {
+  DEFAULT_DUE_TIME,
+  formatDueTime,
+} from '../utils/taskTime.js';
+
 function formatDueDate(dueDate) {
   if (!dueDate) {
     return 'No due date';
@@ -22,6 +27,8 @@ function formatDueDate(dueDate) {
 }
 
 function TaskItem({ task, onEdit, onDelete, onToggleComplete }) {
+  const dueTime = task.dueTime ?? DEFAULT_DUE_TIME;
+
   return (
     <li className={task.completed ? 'task-item completed' : 'task-item'}>
       <label className="task-completion">
@@ -42,8 +49,15 @@ function TaskItem({ task, onEdit, onDelete, onToggleComplete }) {
         {task.description && <p>{task.description}</p>}
       </div>
 
-      <time className="task-due" dateTime={task.dueDate || undefined}>
-        {formatDueDate(task.dueDate)}
+      <time
+        className="task-due"
+        dateTime={
+          task.dueDate ? `${task.dueDate}T${dueTime}` : undefined
+        }
+      >
+        {task.dueDate
+          ? `${formatDueDate(task.dueDate)} · ${formatDueTime(dueTime)}`
+          : formatDueDate(task.dueDate)}
       </time>
 
       <span

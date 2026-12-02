@@ -1,3 +1,8 @@
+import {
+  DEFAULT_DUE_TIME,
+  isValidStoredDueTime,
+} from '../src/utils/taskTime.js';
+
 const PASSWORD_ITERATIONS = 210000;
 const SESSION_LENGTH_SECONDS = 60 * 60 * 24 * 7;
 
@@ -480,6 +485,7 @@ function taskFromRow(row) {
     title: row.title,
     description: row.description,
     dueDate: row.due_date,
+    dueTime: row.due_time,
     priority: row.priority,
     completed: Boolean(row.completed),
     contactEnabled: Boolean(row.contact_enabled),
@@ -506,6 +512,8 @@ function validateTask(task) {
       : '';
   const dueDate =
     typeof task.dueDate === 'string' ? task.dueDate : '';
+  const dueTime =
+    task.dueTime === undefined ? DEFAULT_DUE_TIME : task.dueTime;
   const priority = task.priority;
   const contactEnabled =
     task.contactEnabled === undefined ? false : task.contactEnabled;
@@ -533,6 +541,10 @@ function validateTask(task) {
     !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)
   ) {
     return { error: 'Invalid task due date.' };
+  }
+
+  if (!isValidStoredDueTime(dueTime)) {
+    return { error: 'Invalid task due time.' };
   }
 
   if (!['low', 'medium', 'high'].includes(priority)) {
@@ -579,6 +591,7 @@ function validateTask(task) {
       title,
       description,
       dueDate,
+      dueTime,
       priority,
       completed: task.completed,
       contactEnabled,
@@ -600,6 +613,7 @@ function taskInsertStatement(env, userId, task, createdAt) {
         title,
         description,
         due_date,
+        due_time,
         priority,
         completed,
         contact_enabled,
@@ -611,7 +625,7 @@ function taskInsertStatement(env, userId, task, createdAt) {
         created_at,
         updated_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       task.id,
@@ -619,6 +633,7 @@ function taskInsertStatement(env, userId, task, createdAt) {
       task.title,
       task.description,
       task.dueDate,
+      task.dueTime,
       task.priority,
       task.completed ? 1 : 0,
       task.contactEnabled ? 1 : 0,
@@ -640,6 +655,7 @@ async function getUserTasks(env, userId) {
         title,
         description,
         due_date,
+        due_time,
         priority,
         completed,
         contact_enabled,
@@ -729,6 +745,7 @@ async function synchronizeTasks(request, env) {
               title,
               description,
               due_date,
+              due_time,
               priority,
               completed,
               contact_enabled,
@@ -740,7 +757,7 @@ async function synchronizeTasks(request, env) {
               created_at,
               updated_at
             )
-            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             WHERE EXISTS (
               SELECT 1
               FROM users
@@ -754,6 +771,7 @@ async function synchronizeTasks(request, env) {
             task.title,
             task.description,
             task.dueDate,
+            task.dueTime,
             task.priority,
             task.completed ? 1 : 0,
             task.contactEnabled ? 1 : 0,
@@ -814,6 +832,7 @@ async function createTask(request, env) {
         title,
         description,
         due_date,
+        due_time,
         priority,
         completed,
         contact_enabled,
@@ -825,7 +844,7 @@ async function createTask(request, env) {
         created_at,
         updated_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       task.id,
@@ -833,6 +852,7 @@ async function createTask(request, env) {
       task.title,
       task.description,
       task.dueDate,
+      task.dueTime,
       task.priority,
       task.completed ? 1 : 0,
       task.contactEnabled ? 1 : 0,
@@ -892,6 +912,7 @@ async function updateTask(request, env, taskId) {
        SET title = ?,
            description = ?,
            due_date = ?,
+           due_time = ?,
            priority = ?,
            completed = ?,
            contact_enabled = ?,
@@ -908,6 +929,7 @@ async function updateTask(request, env, taskId) {
       task.title,
       task.description,
       task.dueDate,
+      task.dueTime,
       task.priority,
       task.completed ? 1 : 0,
       task.contactEnabled ? 1 : 0,

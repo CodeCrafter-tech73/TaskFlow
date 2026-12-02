@@ -212,29 +212,6 @@ function App({ currentUser }) {
     }
   }
 
-  async function handleRemoveFromCalendar(id) {
-    const task = tasks.find((currentTask) => currentTask.id === id);
-
-    if (!task) {
-      return;
-    }
-
-    try {
-      const savedTask = await updateTask({
-        ...task,
-        dueDate: '',
-      });
-      setTasks((currentTasks) =>
-        currentTasks.map((currentTask) =>
-          currentTask.id === savedTask.id ? savedTask : currentTask
-        )
-      );
-      showMessage('Task removed from the calendar.');
-    } catch (error) {
-      showMessage(error.message);
-    }
-  }
-
   async function handleToggleComplete(id) {
     const selectedTask = tasks.find((task) => task.id === id);
 
@@ -445,7 +422,7 @@ function App({ currentUser }) {
           <div className="calendar-budget-column">
             <TaskCalendar
               tasks={tasks}
-              onRemoveTask={handleRemoveFromCalendar}
+              onTaskClick={handleEdit}
               displayedMonth={displayedMonth}
               onDisplayedMonthChange={setDisplayedMonth}
             />

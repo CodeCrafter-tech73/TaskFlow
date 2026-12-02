@@ -36,13 +36,14 @@ npm install
 
 ## Current Features
 
-- Create a new task (title, description, due date, priority)
+- Create a new task (title, description, due date, 12-hour time, priority)
+- See each saved due time beside its due date
 - Add optional contact details and USD budget information to tasks
 - View date-based budget totals and weekly/monthly breakdowns in the yearly overview
 - See today's task, completion, and remaining counts at a glance
 - Browse tasks by Today, Upcoming, All Tasks, or Completed
 - Search tasks, filter by priority, and paginate through results
-- Edit an existing task
+- Edit a task from the task list or by clicking its calendar entry
 - Delete a task (with confirmation)
 - Mark a task complete or incomplete
 - Persist tasks in D1, scoped to the signed-in account
@@ -64,7 +65,8 @@ TaskFlow/
 ├── migrations/
 │   ├── 0001_accounts.sql
 │   ├── 0002_tasks.sql
-│   └── 0003_task_contact_budget.sql
+│   ├── 0003_task_contact_budget.sql
+│   └── 0004_task_due_time.sql
 ├── worker/
 │   └── index.js
 └── src/

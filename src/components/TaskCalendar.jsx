@@ -9,7 +9,7 @@ function toDateKey(date) {
 
 function TaskCalendar({
   tasks,
-  onRemoveTask,
+  onTaskClick,
   displayedMonth,
   onDisplayedMonthChange,
 }) {
@@ -90,19 +90,14 @@ function TaskCalendar({
               <div className="calendar-tasks">
                 {dayTasks.slice(0, 3).map((task) => (
                   <div className="calendar-task-row" key={task.id}>
-                    <span
-                      className={`calendar-task priority-${task.priority}${task.completed ? ' is-completed' : ''}`}
-                      title={task.title}
-                    >
-                      {task.title}
-                    </span>
                     <button
                       type="button"
-                      className="calendar-task-remove"
-                      aria-label={`Remove ${task.title} from calendar`}
-                      onClick={() => onRemoveTask(task.id)}
+                      className={`calendar-task priority-${task.priority}${task.completed ? ' is-completed' : ''}`}
+                      title={task.title}
+                      aria-label={`Edit ${task.title}`}
+                      onClick={() => onTaskClick(task)}
                     >
-                      &times;
+                      {task.title}
                     </button>
                   </div>
                 ))}

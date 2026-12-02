@@ -236,6 +236,67 @@ h2 {
   font-weight: 700;
 }
 
+.due-time-control {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-field .due-time-input {
+  width: 76px;
+  min-height: 56px;
+  padding: 8px;
+  border: 1px solid #d8d8e2;
+  border-radius: 12px;
+  color: #292936;
+  background: #f0f0f5;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.due-time-separator {
+  color: #d7d4e4;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.due-time-period {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #d8d8e2;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.due-time-period button {
+  width: 52px;
+  min-height: 27px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 0;
+  color: #625f6e;
+  background: #fff;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.due-time-period button + button {
+  border-top: 1px solid #d8d8e2;
+}
+
+.due-time-period button:hover {
+  background: #f4f3fa;
+}
+
+.due-time-period button.is-selected {
+  color: #2a9992;
+  background: #c1fbf7;
+  font-weight: 700;
+}
+
 .budget-input-group {
   flex: 1;
   min-width: 0;
@@ -323,8 +384,8 @@ button:hover {
   place-items: center;
   margin-left: auto;
   border-radius: 14px;
-  color: #a69cff;
-  background: #292446;
+  color: #9bfff8;
+  background: #1a3231;
 }
 
 .summary-card-icon svg {
@@ -371,7 +432,7 @@ button:hover {
 
 .summary-add-task:hover .summary-card-icon {
   color: #fff;
-  background: #6558dc;
+  background: #2a9992;
 }
 
 .task-heading-row {
@@ -443,7 +504,7 @@ button:hover {
   width: 20px;
   min-height: 20px;
   margin: 0;
-  accent-color: #7568ee;
+  accent-color: #2a9992;
 }
 
 .task-info {
@@ -684,30 +745,23 @@ button {
 }
 
 .calendar-task {
+  display: block;
   flex: 1;
   min-width: 0;
+  min-height: 0;
   padding: 2px 4px;
   border: 1px solid #526b61;
   border-left-width: 3px;
-  color: #d5e0da;
-}
-
-.calendar-task-remove {
-  flex: 0 0 auto;
-  min-width: 20px;
-  min-height: 20px;
-  padding: 0 4px;
-  border: 0;
   border-radius: 3px;
-  color: #ddd;
+  color: #d5e0da;
   background: transparent;
-  font-size: 15px;
-  line-height: 1;
+  text-align: left;
+  cursor: pointer;
 }
 
-.calendar-task-remove:hover {
+.calendar-task:hover {
   color: #fff;
-  background: #7f0000;
+  background: #35453e;
 }
 
 .calendar-task.priority-high {
@@ -865,8 +919,8 @@ button {
 }
 
 .task-view-tabs button.is-selected {
-  border-bottom-color: #7568ee;
-  color: #b9b1ff;
+  border-bottom-color: #2a9992;
+  color: #c1fbf7;
 }
 
 .task-search {
@@ -943,8 +997,8 @@ button {
 }
 
 .task-page-numbers button.is-current {
-  border-color: #7568ee;
-  background: #6558dc;
+  border-color: #2a9992;
+  background: #2a9992;
 }
 
 .task-pagination p {
@@ -1208,6 +1262,7 @@ button {
 
   .task-due {
     grid-column: 2;
+    white-space: normal;
   }
 
   .task-row-priority {

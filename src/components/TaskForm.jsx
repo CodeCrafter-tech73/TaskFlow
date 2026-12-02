@@ -1,4 +1,9 @@
 import { useState, useEffect } from 'react';
+import {
+  DEFAULT_DUE_TIME,
+  parseDueTime,
+  toStoredDueTime,
+} from '../utils/taskTime.js';
 
 function formatBudgetAmount(value) {
   const amount = value.replace(/,/g, '').trim();
@@ -26,6 +31,9 @@ function TaskForm({ onSubmit, editingTask, onCancel }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [dueHour, setDueHour] = useState('12');
+  const [dueMinute, setDueMinute] = useState('00');
+  const [duePeriod, setDuePeriod] = useState('AM');
   const [priority, setPriority] = useState('medium');
   const [contactEnabled, setContactEnabled] = useState(false);
   const [contactPhone, setContactPhone] = useState('');
@@ -39,6 +47,9 @@ function TaskForm({ onSubmit, editingTask, onCancel }) {
     setTitle('');
     setDescription('');
     setDueDate('');
+    setDueHour('12');
+    setDueMinute('00');
+    setDuePeriod('AM');
     setPriority('medium');
     setContactEnabled(false);
     setContactPhone('');
@@ -54,6 +65,12 @@ function TaskForm({ onSubmit, editingTask, onCancel }) {
       setTitle(editingTask.title);
       setDescription(editingTask.description);
       setDueDate(editingTask.dueDate);
+      const timeParts = parseDueTime(
+        editingTask.dueTime ?? DEFAULT_DUE_TIME
+      );
+      setDueHour(timeParts?.hour ?? '12');
+      setDueMinute(timeParts?.minute ?? '00');
+      setDuePeriod(timeParts?.period ?? 'AM');
       setPriority(editingTask.priority);
       setContactEnabled(Boolean(editingTask.contactEnabled));
       setContactPhone(editingTask.contactPhone || '');
@@ -66,6 +83,9 @@ function TaskForm({ onSubmit, editingTask, onCancel }) {
       setTitle('');
       setDescription('');
       setDueDate('');
+      setDueHour('12');
+      setDueMinute('00');
+      setDuePeriod('AM');
       setPriority('medium');
       setContactEnabled(false);
       setContactPhone('');
@@ -85,6 +105,7 @@ function TaskForm({ onSubmit, editingTask, onCancel }) {
     const normalizedBudgetAmount = formattedBudgetAmount
       .replace(/,/g, '')
       .trim();
+    const dueTime = toStoredDueTime(dueHour, dueMinute, duePeriod);
 
     const nextErrors = {};
 
@@ -94,6 +115,10 @@ function TaskForm({ onSubmit, editingTask, onCancel }) {
 
     if (!dueDate) {
       nextErrors.dueDate = 'Due date is required.';
+    }
+
+    if (!dueTime) {
+      nextErrors.dueTime = 'Enter a valid due time.';
     }
 
     if (budgetEnabled && !normalizedBudgetAmount) {
@@ -119,6 +144,7 @@ function TaskForm({ onSubmit, editingTask, onCancel }) {
       title: trimmedTitle,
       description: description.trim(),
       dueDate,
+      dueTime,
       priority,
       contactEnabled:
         contactEnabled &&
@@ -206,6 +232,92 @@ function TaskForm({ onSubmit, editingTask, onCancel }) {
         {errors.dueDate && (
           <p id="dueDate-error" className="field-error" role="alert">
             {errors.dueDate}
+          </p>
+        )}
+      </div>
+
+      <div className="form-field">
+        <label htmlFor="dueTimeHour">Time Due</label>
+        <div
+          className="due-time-control"
+          role="group"
+          aria-label="Time due"
+          aria-describedby={errors.dueTime ? 'dueTime-error' : undefined}
+        >
+          <input
+            id="dueTimeHour"
+            className="due-time-input"
+            type="text"
+            inputMode="numeric"
+            maxLength="2"
+            aria-label="Due time hour"
+            aria-invalid={Boolean(errors.dueTime)}
+            aria-describedby={errors.dueTime ? 'dueTime-error' : undefined}
+            value={dueHour}
+            onChange={(event) => {
+              setDueHour(event.target.value.replace(/\D/g, '').slice(0, 2));
+              setErrors((currentErrors) => ({
+                ...currentErrors,
+                dueTime: '',
+              }));
+            }}
+            onBlur={(event) => {
+              const value = Number(event.target.value);
+              if (value >= 1 && value <= 12) {
+                setDueHour(String(value).padStart(2, '0'));
+              }
+            }}
+          />
+          <span className="due-time-separator" aria-hidden="true">
+            :
+          </span>
+          <input
+            id="dueTimeMinute"
+            className="due-time-input"
+            type="text"
+            inputMode="numeric"
+            maxLength="2"
+            aria-label="Due time minute"
+            aria-invalid={Boolean(errors.dueTime)}
+            aria-describedby={errors.dueTime ? 'dueTime-error' : undefined}
+            value={dueMinute}
+            onChange={(event) => {
+              setDueMinute(event.target.value.replace(/\D/g, '').slice(0, 2));
+              setErrors((currentErrors) => ({
+                ...currentErrors,
+                dueTime: '',
+              }));
+            }}
+            onBlur={(event) => {
+              const value = Number(event.target.value);
+              if (value >= 0 && value <= 59) {
+                setDueMinute(String(value).padStart(2, '0'));
+              }
+            }}
+          />
+          <div
+            className="due-time-period"
+            role="group"
+            aria-label="AM or PM"
+          >
+            {['AM', 'PM'].map((period) => (
+              <button
+                key={period}
+                type="button"
+                className={
+                  duePeriod === period ? 'is-selected' : undefined
+                }
+                aria-pressed={duePeriod === period}
+                onClick={() => setDuePeriod(period)}
+              >
+                {period}
+              </button>
+            ))}
+          </div>
+        </div>
+        {errors.dueTime && (
+          <p id="dueTime-error" className="field-error" role="alert">
+            {errors.dueTime}
           </p>
         )}
       </div>
