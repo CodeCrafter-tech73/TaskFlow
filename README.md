@@ -39,7 +39,8 @@ npm install
 - Create a new task (title, description, due date, priority)
 - Add optional contact details and USD budget information to tasks
 - View date-based budget totals and weekly/monthly breakdowns in the yearly overview
-- Display all tasks
+- Browse tasks by Today, Upcoming, All Tasks, or Completed
+- Search tasks, filter by priority, and paginate through results
 - Edit an existing task
 - Delete a task (with confirmation)
 - Mark a task complete or incomplete
@@ -73,6 +74,9 @@ TaskFlow/
     │   ├── TaskForm.jsx
     │   ├── TaskList.jsx
     │   └── TaskItem.jsx
+    ├── utils/
+    │   ├── budgetCalculations.js
+    │   └── taskList.js
     └── services/
         ├── authStorage.js
         └── taskStorage.js

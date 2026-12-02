@@ -10,6 +10,13 @@ import {
   loadTasks,
   updateTask,
 } from './services/taskStorage.js';
+import {
+  filterTasks,
+  getPageCount,
+  getPageItems,
+} from './utils/taskList.js';
+
+const TASKS_PER_PAGE = 5;
 
 const SAMPLE_TASKS = [
   {
@@ -47,14 +54,17 @@ function App({ currentUser }) {
   const [editingTask, setEditingTask] = useState(null);
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
-  const [message, setMessage] = useState('');
+  const [taskView, setTaskView] = useState('all');
+  const [isPriorityFilterOpen, setIsPriorityFilterOpen] = useState(false);
+  const [requestedPage, setRequestedPage] = useState(1);
+  const [message, setMessage] = useState(null);
   const [displayedMonth, setDisplayedMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
   const taskFormDialogRef = useRef(null);
+  const messageIdRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,8 +108,26 @@ function App({ currentUser }) {
     }
   }, [isTaskFormOpen]);
 
+  useEffect(() => {
+    if (!message) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setMessage(null);
+    }, 20000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [message]);
+
   function showMessage(text) {
-    setMessage(text);
+    if (!text) {
+      setMessage(null);
+      return;
+    }
+
+    messageIdRef.current += 1;
+    setMessage({ id: messageIdRef.current, text });
   }
 
   async function handleSave(taskData) {
@@ -138,13 +166,13 @@ function App({ currentUser }) {
 
   function handleEdit(task) {
     setEditingTask(task);
-    setMessage('');
+    setMessage(null);
     setIsTaskFormOpen(true);
   }
 
   function handleAddTask() {
     setEditingTask(null);
-    setMessage('');
+    setMessage(null);
     setIsTaskFormOpen(true);
   }
 
@@ -264,28 +292,33 @@ function App({ currentUser }) {
     );
   }
 
-  const normalizedSearch = searchText.trim().toLowerCase();
-
-  // Search and filters help users find specific tasks.
-  const visibleTasks = tasks.filter((task) => {
-    const taskTitle = task.title.toLowerCase();
-    const taskDescription = (task.description || '').toLowerCase();
-
-    const matchesSearch =
-      taskTitle.includes(normalizedSearch) ||
-      taskDescription.includes(normalizedSearch);
-
-    const matchesStatus =
-      statusFilter === 'all' ||
-      (statusFilter === 'active' && !task.completed) ||
-      (statusFilter === 'completed' && task.completed);
-
-    const matchesPriority =
-      priorityFilter === 'all' ||
-      task.priority === priorityFilter;
-
-    return matchesSearch && matchesStatus && matchesPriority;
+  const today = new Date();
+  const todayKey = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-');
+  const filteredTasks = filterTasks(tasks, {
+    view: taskView,
+    searchText,
+    priorityFilter,
+    todayKey,
   });
+  const pageCount = getPageCount(filteredTasks.length, TASKS_PER_PAGE);
+  const currentPage = Math.min(requestedPage, pageCount);
+  const pageTasks = getPageItems(
+    filteredTasks,
+    currentPage,
+    TASKS_PER_PAGE
+  );
+  const pageStart =
+    filteredTasks.length === 0
+      ? 0
+      : (currentPage - 1) * TASKS_PER_PAGE + 1;
+  const pageEnd = Math.min(
+    currentPage * TASKS_PER_PAGE,
+    filteredTasks.length
+  );
 
   return (
     <main className="app">
@@ -305,13 +338,22 @@ function App({ currentUser }) {
       </header>
 
       {message && (
-        <p
+        <div
+          key={message.id}
           className="status-message"
           role="status"
           aria-live="polite"
         >
-          {message}
-        </p>
+          <span>{message.text}</span>
+          <button
+            type="button"
+            className="status-message-dismiss"
+            aria-label="Dismiss status message"
+            onClick={() => setMessage(null)}
+          >
+            &times;
+          </button>
+        </div>
       )}
 
       <button type="button" onClick={handleAddTask}>
@@ -336,85 +378,154 @@ function App({ currentUser }) {
         className="task-section"
         aria-labelledby="task-list-heading"
       >
-        <div className="task-heading-row">
-          <h2 id="task-list-heading">Your Tasks</h2>
-
-          <span className="task-count">
-            {visibleTasks.length} shown
-          </span>
-        </div>
-
-        <div className="calendar-budget-layout">
-          <TaskCalendar
-            tasks={tasks}
-            onRemoveTask={handleRemoveFromCalendar}
-            displayedMonth={displayedMonth}
-            onDisplayedMonthChange={setDisplayedMonth}
-          />
-          <BudgetWidget tasks={tasks} displayedMonth={displayedMonth} />
-        </div>
-
-        <div className="task-controls">
-          <div className="control-field search-field">
-            <label htmlFor="task-search">
-              Search tasks
-            </label>
-
-            <input
-              id="task-search"
-              type="search"
-              placeholder="Search by title or description"
-              value={searchText}
-              onChange={(event) =>
-                setSearchText(event.target.value)
-              }
+        <div className="task-dashboard-layout">
+          <div className="calendar-budget-column">
+            <TaskCalendar
+              tasks={tasks}
+              onRemoveTask={handleRemoveFromCalendar}
+              displayedMonth={displayedMonth}
+              onDisplayedMonthChange={setDisplayedMonth}
             />
+            <BudgetWidget tasks={tasks} displayedMonth={displayedMonth} />
           </div>
 
-          <div className="control-field">
-            <label htmlFor="status-filter">Status</label>
+          <div className="task-board">
+            <div className="task-board-heading">
+              <div className="task-board-title">
+                <h2 id="task-list-heading">Your Tasks</h2>
+                <span className="task-count">
+                  {filteredTasks.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="task-filter-toggle"
+                aria-expanded={isPriorityFilterOpen}
+                aria-controls="task-priority-filter"
+                onClick={() => setIsPriorityFilterOpen((open) => !open)}
+              >
+                Filter
+              </button>
+            </div>
 
-            <select
-              id="status-filter"
-              value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(event.target.value)
-              }
+            <div className="task-view-tabs" role="group" aria-label="Task views">
+              {[
+                ['today', 'Today'],
+                ['upcoming', 'Upcoming'],
+                ['all', 'All tasks'],
+                ['completed', 'Completed'],
+              ].map(([view, label]) => (
+                <button
+                  type="button"
+                  className={taskView === view ? 'is-selected' : ''}
+                  aria-pressed={taskView === view}
+                  key={view}
+                  onClick={() => {
+                    setTaskView(view);
+                    setRequestedPage(1);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="task-search">
+              <label className="visually-hidden" htmlFor="task-search">
+                Search tasks
+              </label>
+              <input
+                id="task-search"
+                type="search"
+                placeholder="Search tasks"
+                value={searchText}
+                onChange={(event) => {
+                  setSearchText(event.target.value);
+                  setRequestedPage(1);
+                }}
+              />
+            </div>
+
+            <div
+              className="task-filter-panel"
+              id="task-priority-filter"
+              hidden={!isPriorityFilterOpen}
             >
-              <option value="all">All tasks</option>
-              <option value="active">Active tasks</option>
-              <option value="completed">
-                Completed tasks
-              </option>
-            </select>
-          </div>
+              <div className="control-field">
+                <label htmlFor="priority-filter">Priority</label>
+                <select
+                  id="priority-filter"
+                  value={priorityFilter}
+                  onChange={(event) => {
+                    setPriorityFilter(event.target.value);
+                    setRequestedPage(1);
+                  }}
+                >
+                  <option value="all">All priorities</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+            </div>
 
-          <div className="control-field">
-            <label htmlFor="priority-filter">
-              Priority
-            </label>
+            <TaskList
+              tasks={pageTasks}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+              onToggleComplete={handleToggleComplete}
+            />
 
-            <select
-              id="priority-filter"
-              value={priorityFilter}
-              onChange={(event) =>
-                setPriorityFilter(event.target.value)
-              }
-            >
-              <option value="all">All priorities</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
+            {filteredTasks.length > 0 && (
+              <nav className="task-pagination" aria-label="Task pagination">
+                <button
+                  type="button"
+                  className="task-page-direction"
+                  disabled={currentPage === 1}
+                  onClick={() =>
+                    setRequestedPage((page) => Math.max(1, page - 1))
+                  }
+                >
+                  &lsaquo; Previous
+                </button>
+                <div className="task-page-numbers">
+                  {Array.from({ length: pageCount }, (_, index) => {
+                    const page = index + 1;
+                    return (
+                      <button
+                        type="button"
+                        className={page === currentPage ? 'is-current' : ''}
+                        aria-label={`Page ${page}`}
+                        aria-current={
+                          page === currentPage ? 'page' : undefined
+                        }
+                        key={page}
+                        onClick={() => setRequestedPage(page)}
+                      >
+                        {page}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  className="task-page-direction"
+                  disabled={currentPage === pageCount}
+                  onClick={() =>
+                    setRequestedPage((page) =>
+                      Math.min(pageCount, page + 1)
+                    )
+                  }
+                >
+                  Next &rsaquo;
+                </button>
+                <p aria-live="polite">
+                  Showing {pageStart}–{pageEnd} of {filteredTasks.length} tasks
+                </p>
+              </nav>
+            )}
           </div>
         </div>
-
-        <TaskList
-          tasks={visibleTasks}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-          onToggleComplete={handleToggleComplete}
-        />
       </section>
     </main>
   );
