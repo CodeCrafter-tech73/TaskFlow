@@ -31,3 +31,14 @@ export function getPageItems(items, page, pageSize) {
   const startIndex = (page - 1) * pageSize;
   return items.slice(startIndex, startIndex + pageSize);
 }
+
+export function getDailyTaskSummary(tasks, todayKey) {
+  const tasksDueToday = tasks.filter((task) => task.dueDate === todayKey);
+  const completed = tasksDueToday.filter((task) => task.completed).length;
+
+  return {
+    total: tasksDueToday.length,
+    completed,
+    remaining: tasksDueToday.length - completed,
+  };
+}

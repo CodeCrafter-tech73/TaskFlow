@@ -39,6 +39,7 @@ npm install
 - Create a new task (title, description, due date, priority)
 - Add optional contact details and USD budget information to tasks
 - View date-based budget totals and weekly/monthly breakdowns in the yearly overview
+- See today's task, completion, and remaining counts at a glance
 - Browse tasks by Today, Upcoming, All Tasks, or Completed
 - Search tasks, filter by priority, and paginate through results
 - Edit an existing task

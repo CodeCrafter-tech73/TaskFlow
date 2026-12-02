@@ -11,6 +11,7 @@ import {
   updateTask,
 } from './services/taskStorage.js';
 import {
+  getDailyTaskSummary,
   filterTasks,
   getPageCount,
   getPageItems,
@@ -298,6 +299,11 @@ function App({ currentUser }) {
     String(today.getMonth() + 1).padStart(2, '0'),
     String(today.getDate()).padStart(2, '0'),
   ].join('-');
+  const {
+    total: tasksDueToday,
+    completed: completedToday,
+    remaining: remainingToday,
+  } = getDailyTaskSummary(tasks, todayKey);
   const filteredTasks = filterTasks(tasks, {
     view: taskView,
     searchText,
@@ -356,9 +362,66 @@ function App({ currentUser }) {
         </div>
       )}
 
-      <button type="button" onClick={handleAddTask}>
-        Add Task
-      </button>
+      <section
+        className="dashboard-summary"
+        aria-label="Today's task summary"
+      >
+        <article className="summary-card">
+          <div className="summary-card-main">
+            <p
+              className="summary-card-value"
+              aria-label={`${tasksDueToday} tasks today`}
+            >
+              {String(tasksDueToday).padStart(2, '0')}
+            </p>
+            <h2 className="summary-card-label">Tasks today</h2>
+            <span className="summary-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="m3 6 2 2 3-3m2 2h11m-18 5 2 2 3-3m2 2h11m-18 5 2 2 3-3m2 2h11" />
+              </svg>
+            </span>
+          </div>
+          <p className="summary-card-note">
+            {remainingToday} left to make things happen
+          </p>
+        </article>
+
+        <article className="summary-card summary-card-completed">
+          <div className="summary-card-main">
+            <p
+              className="summary-card-value"
+              aria-label={`${completedToday} completed tasks today`}
+            >
+              {String(completedToday).padStart(2, '0')}
+            </p>
+            <h2 className="summary-card-label">Completed</h2>
+            <span className="summary-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="m5 12 4 4L19 6" />
+              </svg>
+            </span>
+          </div>
+          <p className="summary-card-note">
+            You&apos;re making steady progress
+          </p>
+        </article>
+
+        <article className="summary-card summary-card-action">
+          <button
+            type="button"
+            className="summary-add-task"
+            onClick={handleAddTask}
+          >
+            <span className="summary-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 5v14m-7-7h14" />
+              </svg>
+            </span>
+            <span>Add Task</span>
+          </button>
+          <p className="summary-card-note">Add a task to your list</p>
+        </article>
+      </section>
 
       <dialog
         ref={taskFormDialogRef}
