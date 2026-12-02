@@ -488,6 +488,8 @@ function taskFromRow(row) {
     dueTime: row.due_time,
     priority: row.priority,
     completed: Boolean(row.completed),
+    createdAt: row.created_at,
+    completedAt: row.completed_at,
     contactEnabled: Boolean(row.contact_enabled),
     contactPhone: row.contact_phone,
     contactEmail: row.contact_email,
@@ -616,6 +618,7 @@ function taskInsertStatement(env, userId, task, createdAt) {
         due_time,
         priority,
         completed,
+        completed_at,
         contact_enabled,
         contact_phone,
         contact_email,
@@ -625,7 +628,7 @@ function taskInsertStatement(env, userId, task, createdAt) {
         created_at,
         updated_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       task.id,
@@ -636,6 +639,7 @@ function taskInsertStatement(env, userId, task, createdAt) {
       task.dueTime,
       task.priority,
       task.completed ? 1 : 0,
+      task.completed ? createdAt : null,
       task.contactEnabled ? 1 : 0,
       task.contactPhone,
       task.contactEmail,
@@ -658,12 +662,14 @@ async function getUserTasks(env, userId) {
         due_time,
         priority,
         completed,
+        completed_at,
         contact_enabled,
         contact_phone,
         contact_email,
         contact_address,
         budget_enabled,
         budget_amount,
+        created_at,
         updated_at
        FROM tasks
        WHERE user_id = ?
@@ -748,6 +754,7 @@ async function synchronizeTasks(request, env) {
               due_time,
               priority,
               completed,
+              completed_at,
               contact_enabled,
               contact_phone,
               contact_email,
@@ -757,7 +764,7 @@ async function synchronizeTasks(request, env) {
               created_at,
               updated_at
             )
-            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             WHERE EXISTS (
               SELECT 1
               FROM users
@@ -774,6 +781,7 @@ async function synchronizeTasks(request, env) {
             task.dueTime,
             task.priority,
             task.completed ? 1 : 0,
+            task.completed ? createdAt : null,
             task.contactEnabled ? 1 : 0,
             task.contactPhone,
             task.contactEmail,
@@ -835,6 +843,7 @@ async function createTask(request, env) {
         due_time,
         priority,
         completed,
+        completed_at,
         contact_enabled,
         contact_phone,
         contact_email,
@@ -844,7 +853,7 @@ async function createTask(request, env) {
         created_at,
         updated_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       task.id,
@@ -855,6 +864,7 @@ async function createTask(request, env) {
       task.dueTime,
       task.priority,
       task.completed ? 1 : 0,
+      task.completed ? now : null,
       task.contactEnabled ? 1 : 0,
       task.contactPhone,
       task.contactEmail,
@@ -874,7 +884,14 @@ async function createTask(request, env) {
   }
 
   return jsonResponse(
-    { task: { ...task, updatedAt: now } },
+    {
+      task: {
+        ...task,
+        createdAt: now,
+        completedAt: task.completed ? now : null,
+        updatedAt: now,
+      },
+    },
     201
   );
 }
@@ -915,6 +932,11 @@ async function updateTask(request, env, taskId) {
            due_time = ?,
            priority = ?,
            completed = ?,
+           completed_at = CASE
+             WHEN ? = 0 THEN NULL
+             WHEN completed = 0 THEN ?
+             ELSE completed_at
+           END,
            contact_enabled = ?,
            contact_phone = ?,
            contact_email = ?,
@@ -932,6 +954,8 @@ async function updateTask(request, env, taskId) {
       task.dueTime,
       task.priority,
       task.completed ? 1 : 0,
+      task.completed ? 1 : 0,
+      updatedAt,
       task.contactEnabled ? 1 : 0,
       task.contactPhone,
       task.contactEmail,
@@ -948,8 +972,27 @@ async function updateTask(request, env, taskId) {
     return jsonResponse({ error: 'Task not found.' }, 404);
   }
 
+  const timestampResult = await env.DB
+    .prepare(
+      `SELECT created_at, completed_at
+       FROM tasks
+       WHERE id = ?
+         AND user_id = ?`
+    )
+    .bind(task.id, account.id)
+    .first();
+
+  if (!timestampResult) {
+    return jsonResponse({ error: 'Task not found.' }, 404);
+  }
+
   return jsonResponse({
-    task: { ...task, updatedAt },
+    task: {
+      ...task,
+      createdAt: timestampResult.created_at,
+      completedAt: timestampResult.completed_at,
+      updatedAt,
+    },
   });
 }
 

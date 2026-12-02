@@ -42,6 +42,7 @@ npm install
 - View date-based budget totals and weekly/monthly breakdowns in the yearly overview
 - See today's task, completion, and remaining counts at a glance
 - Browse tasks by Today, Upcoming, All Tasks, or Completed
+- Sort Upcoming by the nearest due date and time, All Tasks by newest creation time, and Completed by newest completion time
 - Search tasks, filter by priority, and paginate through results
 - Edit a task from the task list or by clicking its calendar entry
 - Delete a task (with confirmation)
@@ -66,7 +67,8 @@ TaskFlow/
 │   ├── 0001_accounts.sql
 │   ├── 0002_tasks.sql
 │   ├── 0003_task_contact_budget.sql
-│   └── 0004_task_due_time.sql
+│   ├── 0004_task_due_time.sql
+│   └── 0005_task_completed_at.sql
 ├── worker/
 │   └── index.js
 └── src/
