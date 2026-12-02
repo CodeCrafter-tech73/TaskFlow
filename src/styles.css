@@ -292,8 +292,8 @@ h2 {
 }
 
 .due-time-period button.is-selected {
-  color: #ff8a80;
-  background: #3a1717;
+  color: #2a9992;
+  background: #c1fbf7;
   font-weight: 700;
 }
 
@@ -384,8 +384,8 @@ button:hover {
   place-items: center;
   margin-left: auto;
   border-radius: 14px;
-  color: #ff8a80;
-  background: #321818;
+  color: #9bfff8;
+  background: #1a3231;
 }
 
 .summary-card-icon svg {
@@ -398,8 +398,8 @@ button:hover {
 }
 
 .summary-card-completed .summary-card-icon {
-  color: #ef5350;
-  background: #2b1717;
+  color: #8bc7ad;
+  background: #1d352c;
 }
 
 .summary-card-note {
@@ -432,7 +432,7 @@ button:hover {
 
 .summary-add-task:hover .summary-card-icon {
   color: #fff;
-  background: #b71c1c;
+  background: #2a9992;
 }
 
 .task-heading-row {
@@ -504,7 +504,7 @@ button:hover {
   width: 20px;
   min-height: 20px;
   margin: 0;
-  accent-color: #d32f2f;
+  accent-color: #2a9992;
 }
 
 .task-info {
@@ -613,7 +613,7 @@ button {
   font: inherit;
   padding: 6px 12px;
   cursor: pointer;
-  background: #b71c1c;
+  background: #2a9992;
 }
 
 .empty-message {
@@ -919,8 +919,8 @@ button {
 }
 
 .task-view-tabs button.is-selected {
-  border-bottom-color: #d32f2f;
-  color: #ff8a80;
+  border-bottom-color: #2a9992;
+  color: #c1fbf7;
 }
 
 .task-search {
@@ -997,8 +997,8 @@ button {
 }
 
 .task-page-numbers button.is-current {
-  border-color: #d32f2f;
-  background: #d32f2f;
+  border-color: #2a9992;
+  background: #2a9992;
 }
 
 .task-pagination p {
