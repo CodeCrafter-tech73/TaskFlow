@@ -1,42 +1,93 @@
-// This helper creates a different browser-storage key for each TaskFlow user.
-// It keeps one user's tasks from being mixed with another user's tasks.
+// These keys are only used to migrate existing browser tasks once per user.
 function getStorageKey(userId) {
   return `taskflow-tasks-${userId}`;
 }
 
-export function loadTasks(userId) {
-  // Task data should not be loaded when there is no identified user.
-  if (!userId) {
-    return null;
-  }
+function getMigrationKey(userId) {
+  return `taskflow-tasks-migrated-${userId}`;
+}
 
-  // Retrieve only the tasks saved for the identified user.
-  const storageKey = getStorageKey(userId);
-  const stored = localStorage.getItem(storageKey);
+function loadLegacyTasks(userId) {
+  const stored = localStorage.getItem(getStorageKey(userId));
 
-  // Return null when this user has no saved tasks yet.
   if (stored === null) {
     return null;
   }
 
   try {
-    // Convert the saved text back into usable task data.
-    return JSON.parse(stored);
+    const tasks = JSON.parse(stored);
+    return Array.isArray(tasks) ? tasks : null;
   } catch (error) {
-    // Invalid saved data will not be allowed to crash TaskFlow.
-    // Returning null lets the application start normally instead.
     console.error('Unable to load the saved tasks:', error);
     return null;
   }
 }
 
-export function saveTasks(userId, tasks) {
-  // Task data should not be saved without an identified user.
-  if (!userId) {
-    return;
+async function requestTasks(path, method, body) {
+  const response = await fetch(path, {
+    method,
+    credentials: 'same-origin',
+    headers: {
+      Accept: 'application/json',
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+
+  let result;
+
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error('TaskFlow returned an invalid response.');
   }
 
-  // Save the tasks under the identified user's individual storage key.
-  const storageKey = getStorageKey(userId);
-  localStorage.setItem(storageKey, JSON.stringify(tasks));
+  if (!response.ok) {
+    throw new Error(
+      result.error || 'TaskFlow could not save your tasks.'
+    );
+  }
+
+  return result;
+}
+
+export async function loadTasks(userId, defaultTasks) {
+  const migrationKey = getMigrationKey(userId);
+  const needsMigration =
+    localStorage.getItem(migrationKey) !== 'true';
+  const legacyTasks = needsMigration
+    ? loadLegacyTasks(userId)
+    : null;
+
+  const result = await requestTasks('/api/tasks/sync', 'POST', {
+    legacyTasks,
+    defaultTasks,
+  });
+
+  if (needsMigration) {
+    localStorage.setItem(migrationKey, 'true');
+  }
+
+  return result.tasks;
+}
+
+export async function createTask(task) {
+  const result = await requestTasks('/api/tasks', 'POST', task);
+  return result.task;
+}
+
+export async function updateTask(task) {
+  const result = await requestTasks(
+    `/api/tasks/${encodeURIComponent(task.id)}`,
+    'PUT',
+    task
+  );
+  return result.task;
+}
+
+export async function deleteTask(taskId) {
+  await requestTasks(
+    `/api/tasks/${encodeURIComponent(taskId)}`,
+    'DELETE'
+  );
 }

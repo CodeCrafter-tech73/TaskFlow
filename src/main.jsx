@@ -1,14 +1,8 @@
-import {
-  applySavedTheme,
-  getCurrentUser,
-} from './services/authStorage.js';
+import { getCurrentUser } from './services/authStorage.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import App from './App.jsx';
-import {
-  getCurrentUser,
-} from './services/authStorage.js';
 
 async function startTaskFlow() {
   try {
