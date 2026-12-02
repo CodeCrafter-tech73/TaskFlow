@@ -4,8 +4,8 @@
 
 body {
   margin: 0;
-  color: #17231f;
-  background: #f7f8f4;
+  color: #f0e5e5;
+  background: #080808;
   font-family: 'Trebuchet MS', Arial, sans-serif;
   line-height: 1.5;
 }
@@ -30,7 +30,7 @@ input {
   padding: 38px clamp(28px, 6vw, 88px) 32px;
   overflow: hidden;
   color: #f3f5e9;
-  background-color: #176b55;
+  background-color: #8a0e0e;
   background-image: linear-gradient(135deg, transparent 62%, rgba(12, 57, 48, 0.18) 62%),
     repeating-linear-gradient(0deg, transparent 0 39px, rgba(255, 255, 255, 0.045) 40px);
 }
@@ -114,7 +114,7 @@ input {
 
 .form-kicker {
   margin: 0 0 12px;
-  color: #497967;
+  color: #edf5f2;
   font-size: 10px;
 }
 
@@ -128,7 +128,7 @@ input {
 
 .form-description {
   margin: 9px 0 30px;
-  color: #65726b;
+  color: #ebf0ed;
   font-size: 14px;
 }
 
@@ -153,7 +153,7 @@ input {
 }
 
 .auth-field label {
-  color: #35443d;
+  color: #f4f7f5;
   font-size: 12px;
   font-weight: 700;
 }
@@ -179,7 +179,7 @@ input {
   border: 0;
   border-radius: 2px;
   color: #fff;
-  background: #176b55;
+  background: #8a0e0e;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 140ms ease;
@@ -209,7 +209,7 @@ input {
 
 .mode-switch {
   margin: 22px 0 0;
-  color: #65726b;
+  color: #8a0e0e;
   font-size: 13px;
   text-align: center;
 }
@@ -217,7 +217,7 @@ input {
 .mode-switch button {
   padding: 0;
   border: 0;
-  color: #176b55;
+  color: #8a0e0e;
   background: transparent;
   font-weight: 700;
   cursor: pointer;
