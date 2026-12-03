@@ -97,13 +97,17 @@ TaskFlow/
     ├── main.jsx
     ├── styles.css
     ├── components/
-    │   ├── TaskForm.jsx
+    │   ├── BudgetWidget.jsx
+    │   ├── Login.jsx
     │   ├── SettingsPanel.jsx
-    │   ├── TaskList.jsx
-    │   └── TaskItem.jsx
+    │   ├── TaskCalendar.jsx
+    │   ├── TaskForm.jsx
+    │   ├── TaskItem.jsx
+    │   └── TaskList.jsx
     ├── utils/
     │   ├── budgetCalculations.js
-    │   └── taskList.js
+    │   ├── taskList.js
+    │   └── taskTime.js
     └── services/
         ├── authStorage.js
         └── taskStorage.js
