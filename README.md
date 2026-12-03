@@ -51,6 +51,8 @@ npm install
 - Merge existing browser-stored tasks into D1 on first sync
 - Load account tasks from D1 on startup across devices
 - Create an account and sign in through the Worker API
+- Customize and save an account-specific workspace accent color
+- Reveal account details after password confirmation and edit profile information with password verification
 - Validate that a title is required
 - Empty-state message when no tasks exist
 - Sample tasks on first visit
@@ -77,6 +79,7 @@ TaskFlow/
     ├── styles.css
     ├── components/
     │   ├── TaskForm.jsx
+    │   ├── SettingsPanel.jsx
     │   ├── TaskList.jsx
     │   └── TaskItem.jsx
     ├── utils/

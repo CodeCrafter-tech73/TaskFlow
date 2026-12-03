@@ -3,6 +3,7 @@ import TaskForm from './components/TaskForm.jsx';
 import TaskCalendar from './components/TaskCalendar.jsx';
 import BudgetWidget from './components/BudgetWidget.jsx';
 import TaskList from './components/TaskList.jsx';
+import SettingsPanel from './components/SettingsPanel.jsx';
 import { signOut } from './services/authStorage.js';
 import {
   createTask,
@@ -18,6 +19,7 @@ import {
 } from './utils/taskList.js';
 
 const TASKS_PER_PAGE = 5;
+const COLOR_THEMES = ['red', 'teal', 'blue', 'violet'];
 
 const SAMPLE_TASKS = [
   {
@@ -48,6 +50,7 @@ const SAMPLE_TASKS = [
 
 function App({ currentUser }) {
   const currentUserId = currentUser.id;
+  const [currentUsername, setCurrentUsername] = useState(currentUser.username);
   const [tasks, setTasks] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -60,6 +63,15 @@ function App({ currentUser }) {
   const [isPriorityFilterOpen, setIsPriorityFilterOpen] = useState(false);
   const [requestedPage, setRequestedPage] = useState(1);
   const [message, setMessage] = useState(null);
+  const [activeTab, setActiveTab] = useState('tasks');
+  const [colorTheme, setColorTheme] = useState(
+    () => {
+      const savedTheme = window.localStorage.getItem(
+        `taskflow-color-theme-${currentUserId}`
+      );
+      return COLOR_THEMES.includes(savedTheme) ? savedTheme : 'red';
+    }
+  );
   const [displayedMonth, setDisplayedMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
@@ -129,6 +141,11 @@ function App({ currentUser }) {
 
     messageIdRef.current += 1;
     setMessage({ id: messageIdRef.current, text });
+  }
+
+  function handleColorThemeChange(theme) {
+    setColorTheme(theme);
+    window.localStorage.setItem(`taskflow-color-theme-${currentUserId}`, theme);
   }
 
   async function handleSave(taskData) {
@@ -304,7 +321,7 @@ function App({ currentUser }) {
   );
 
   return (
-    <main className="app">
+    <main className="app" data-color-theme={colorTheme}>
       <header className="app-header">
         <div className="header-row">
           <div>
@@ -318,8 +335,39 @@ function App({ currentUser }) {
             Sign out
           </button>
         </div>
+        <nav className="app-tabs" aria-label="Main navigation">
+          <button
+            type="button"
+            className={activeTab === 'tasks' ? 'is-selected' : ''}
+            aria-current={activeTab === 'tasks' ? 'page' : undefined}
+            onClick={() => setActiveTab('tasks')}
+          >
+            Tasks
+          </button>
+          <button
+            type="button"
+            className={activeTab === 'settings' ? 'is-selected' : ''}
+            aria-current={activeTab === 'settings' ? 'page' : undefined}
+            onClick={() => {
+              setIsTaskFormOpen(false);
+              setEditingTask(null);
+              setActiveTab('settings');
+            }}
+          >
+            Settings
+          </button>
+        </nav>
       </header>
 
+      {activeTab === 'settings' ? (
+        <SettingsPanel
+          colorTheme={colorTheme}
+          onColorThemeChange={handleColorThemeChange}
+          currentUser={{ ...currentUser, username: currentUsername }}
+          onAccountUpdated={(account) => setCurrentUsername(account.username)}
+        />
+      ) : (
+        <>
       {message && (
         <div
           key={message.id}
@@ -567,6 +615,8 @@ function App({ currentUser }) {
           </div>
         </div>
       </section>
+        </>
+      )}
     </main>
   );
 }
