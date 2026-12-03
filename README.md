@@ -47,15 +47,17 @@ npm install
 - Edit a task from the task list or by clicking its calendar entry
 - Delete a task (with confirmation)
 - Mark a task complete or incomplete
+- User Account and Login System
 - Persist tasks in D1, scoped to the signed-in account
 - Merge existing browser-stored tasks into D1 on first sync
 - Load account tasks from D1 on startup across devices
 - Create an account and sign in through the Worker API
 - Customize and save an account-specific workspace accent color
 - Reveal account details after password confirmation and edit profile information with password verification
-- Validate that a title is required
+- Validate that title, due date, and budget (if selected) is required
 - Empty-state message when no tasks exist
-- Sample tasks on first visit
+- Sample tasks when account first created
+- Interactive Calendar Widget that displays the users tasks.
 
 ## Folder Structure
 
@@ -89,12 +91,21 @@ TaskFlow/
         ├── authStorage.js
         └── taskStorage.js
 ```
+## Limitations 
+
+- Backend API not implemented so remote server won't connect for other users except for the owner. 
+- If not server owner, users can only save data locally on device. Must push updates to main branch for the data to be stored and accessed on different device.
+- Parts of the site appearance does not meet WCAG color contrast guidelines which makes it harder to read for users with visual disabilities.
+- Site appearance themes are inconsistent colors for the focus highlights. 
+- Calendar widget only displays 3 tasks on one day. 
+- Can only filter tasks by priority. 
 
 ## Ideas for Future Enhancements
 
-- Filter tasks by status (all / active / completed)
-- Sort by due date or priority
-- Search tasks by title
-- Add categories or tags
-- Due-date reminders
-- Export / import tasks as JSON
+- Sort filter by due date
+- Add tags for tasks
+- Add images to Tasks
+- Modify budget to have a breakdown of the user's spending habits/what the user spends on.
+- Connect to a backend API for multi-device sync
+- Calendar sync with Google Calendar
+- More customization/application themes 
