@@ -26,6 +26,7 @@ npx wrangler deploy
 ## Installation
 
 ```bash
+git clone https://github.com/CodeCrafter-tech73/TaskFlow.git
 cd TaskFlow
 npm install
 ```
