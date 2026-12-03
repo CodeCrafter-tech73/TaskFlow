@@ -1,7 +1,15 @@
-# TaskFlow
+# OVERVIEW
+
+## TaskFlow
 
 TaskFlow is a React application built with Vite. The Cloudflare Worker serves the app and provides account, session, and task APIs backed by a D1 database. Tasks are stored per account in D1 so they can be accessed across devices. Existing browser-stored tasks for the signed-in account are merged into D1 the first time that browser syncs.
 
+## Prerequisites 
+### Need to install these first before cloning the repository
+- Node.js 22.12 or newer
+- NPM
+- Git
+  
 `npm run dev` uses Wrangler's local D1 database and applies pending migrations locally before starting the development server. Data in that local database is not shared with the deployed app or other computers. Tasks created in local development are not automatically transferred to the remote database.
 
 ```bash
