@@ -51,7 +51,7 @@ npx wrangler deploy
 
 ## Installation
 
-Open the terminal in 
+Open the terminal in Visual Studio code and type these lines one at a time
 ```bash
 git clone https://github.com/CodeCrafter-tech73/TaskFlow.git
 cd TaskFlow
