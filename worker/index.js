@@ -151,13 +151,12 @@ function createExpiredSessionCookie(request) {
   ].join('; ') + secure;
 }
 
-function validateAccount(account) {
+function validateAccountDetails(account) {
   const username = normalizeUsername(account?.username);
   const email = normalizeEmail(account?.email);
   const firstName = String(account?.firstName || '').trim();
   const lastName = String(account?.lastName || '').trim();
   const phone = String(account?.phone || '').trim();
-  const password = String(account?.password || '');
 
   if (!/^[a-z0-9_-]{3,24}$/.test(username)) {
     return 'The username must contain 3 to 24 letters, numbers, underscores, or hyphens.';
@@ -174,6 +173,18 @@ function validateAccount(account) {
   if (!phone) {
     return 'Enter a phone number.';
   }
+
+  return null;
+}
+
+function validateAccount(account) {
+  const detailsError = validateAccountDetails(account);
+
+  if (detailsError) {
+    return detailsError;
+  }
+
+  const password = String(account?.password || '');
 
   if (password.length < 8) {
     return 'The password must contain at least 8 characters.';
@@ -446,6 +457,202 @@ async function getSession(request, env) {
     user: {
       id: account.id,
       username: account.username,
+    },
+  });
+}
+
+async function verifyAccountPassword(request, env) {
+  const signedInUser = await getAuthenticatedUser(request, env);
+
+  if (!signedInUser) {
+    return jsonResponse(
+      { error: 'Sign in to access your account information.' },
+      401
+    );
+  }
+
+  const payload = await readJson(request);
+  const password = String(payload?.password || '');
+
+  if (!password) {
+    return jsonResponse(
+      { error: 'Enter your password to view account information.' },
+      400
+    );
+  }
+
+  const account = await env.DB
+    .prepare(
+      `SELECT
+        username,
+        first_name,
+        last_name,
+        email,
+        phone,
+        password_hash,
+        password_salt,
+        created_at
+       FROM users
+       WHERE id = ?
+       LIMIT 1`
+    )
+    .bind(signedInUser.id)
+    .first();
+
+  if (!account) {
+    return jsonResponse(
+      { error: 'Account information could not be found.' },
+      404
+    );
+  }
+
+  const enteredPasswordHash = await hashPassword(
+    password,
+    base64ToBytes(account.password_salt)
+  );
+
+  if (!valuesMatch(enteredPasswordHash, account.password_hash)) {
+    return jsonResponse(
+      { error: 'The password is incorrect.' },
+      401
+    );
+  }
+
+  return jsonResponse({
+    account: {
+      username: account.username,
+      firstName: account.first_name,
+      lastName: account.last_name,
+      email: account.email,
+      phone: account.phone,
+      createdAt: account.created_at,
+    },
+  });
+}
+
+async function updateAccount(request, env) {
+  const signedInUser = await getAuthenticatedUser(request, env);
+
+  if (!signedInUser) {
+    return jsonResponse(
+      { error: 'Sign in to update your account information.' },
+      401
+    );
+  }
+
+  const payload = await readJson(request);
+  const validationError = validateAccountDetails(payload);
+
+  if (validationError) {
+    return jsonResponse({ error: validationError }, 400);
+  }
+
+  const password = String(payload.password || '');
+
+  if (!password) {
+    return jsonResponse(
+      { error: 'Enter your current password to save account changes.' },
+      400
+    );
+  }
+
+  const account = await env.DB
+    .prepare(
+      `SELECT
+        password_hash,
+        password_salt,
+        created_at
+       FROM users
+       WHERE id = ?
+       LIMIT 1`
+    )
+    .bind(signedInUser.id)
+    .first();
+
+  if (!account) {
+    return jsonResponse(
+      { error: 'Account information could not be found.' },
+      404
+    );
+  }
+
+  const enteredPasswordHash = await hashPassword(
+    password,
+    base64ToBytes(account.password_salt)
+  );
+
+  if (!valuesMatch(enteredPasswordHash, account.password_hash)) {
+    return jsonResponse(
+      { error: 'The password is incorrect.' },
+      401
+    );
+  }
+
+  const username = normalizeUsername(payload.username);
+  const email = normalizeEmail(payload.email);
+  const firstName = String(payload.firstName).trim();
+  const lastName = String(payload.lastName).trim();
+  const phone = String(payload.phone).trim();
+  const existingAccount = await env.DB
+    .prepare(
+      `SELECT id
+       FROM users
+       WHERE (username = ? OR email = ?)
+         AND id != ?
+       LIMIT 1`
+    )
+    .bind(username, email, signedInUser.id)
+    .first();
+
+  if (existingAccount) {
+    return jsonResponse(
+      { error: 'That username or email is already registered.' },
+      409
+    );
+  }
+
+  try {
+    await env.DB
+      .prepare(
+        `UPDATE users
+         SET username = ?,
+             first_name = ?,
+             last_name = ?,
+             email = ?,
+             phone = ?
+         WHERE id = ?`
+      )
+      .bind(
+        username,
+        firstName,
+        lastName,
+        email,
+        phone,
+        signedInUser.id
+      )
+      .run();
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.includes('UNIQUE constraint failed')
+    ) {
+      return jsonResponse(
+        { error: 'That username or email is already registered.' },
+        409
+      );
+    }
+
+    throw error;
+  }
+
+  return jsonResponse({
+    account: {
+      username,
+      firstName,
+      lastName,
+      email,
+      phone,
+      createdAt: account.created_at,
     },
   });
 }
@@ -1083,6 +1290,20 @@ async function handleApiRequest(request, env) {
     request.method === 'GET'
   ) {
     return getSession(request, env);
+  }
+
+  if (
+    url.pathname === '/api/account/verify' &&
+    request.method === 'POST'
+  ) {
+    return verifyAccountPassword(request, env);
+  }
+
+  if (
+    url.pathname === '/api/account' &&
+    request.method === 'PUT'
+  ) {
+    return updateAccount(request, env);
   }
 
   if (

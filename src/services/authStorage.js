@@ -85,6 +85,69 @@ export async function getCurrentUser() {
   return result.user || null;
 }
 
+export async function revealAccountInformation(password) {
+  const response = await fetch('/api/account/verify', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ password }),
+  });
+  const result = await readResponse(response);
+
+  if (
+    response.status === 401 &&
+    result.error === 'The password is incorrect.'
+  ) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      result.error || 'Account information could not be loaded.'
+    );
+  }
+
+  return result.account;
+}
+
+export async function updateAccountInformation(accountDetails) {
+  const response = await fetch('/api/account', {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      firstName: accountDetails.firstName.trim(),
+      lastName: accountDetails.lastName.trim(),
+      username: accountDetails.username.trim().toLowerCase(),
+      email: accountDetails.email.trim().toLowerCase(),
+      phone: accountDetails.phone.trim(),
+      password: accountDetails.password,
+    }),
+  });
+  const result = await readResponse(response);
+
+  if (
+    response.status === 401 &&
+    result.error === 'The password is incorrect.'
+  ) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      result.error || 'Account information could not be updated.'
+    );
+  }
+
+  return result.account;
+}
+
 export async function isSignedIn() {
   return Boolean(await getCurrentUser());
 }
