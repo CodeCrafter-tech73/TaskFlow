@@ -1,8 +1,34 @@
 # Prerequisites 
-### Need to install these first before cloning the repository
-- Node.js 22.12 or newer
-- NPM
+## Need to install these first before cloning the repository
+1. Visual Studio Code
+2. Install these in Visual Studio Code
 - Git
+  ```bash
+  https://git-scm.com/book/en/v2/Getting-Started-Installing-Git
+  ```
+- NVM
+  ```bash
+      For macOS or Linux: https://github.com/nvm-sh/nvm
+      For Windows: https://github.com/nvm-windows/nvm
+  ```
+- Node.js 22.12 or newer
+
+  ## Windows
+  ```bash
+  ### For Node.js 22.12.0 specifically
+    nvm install 22.12.0
+    nvm use 22.12.0
+  ### Or for the newest LTS release
+    nvm install lts
+    nvm use lts
+    ```
+  ## macOS ir Linux
+  ```bash
+  ### For Node.js 22.12.0 specifically
+    nvm install 22.12.0
+  ### Or for the newest LTS release (v26)
+    nvm install --lts
+    ```
 
 # OVERVIEW
 ## TaskFlow
@@ -25,6 +51,7 @@ npx wrangler deploy
 
 ## Installation
 
+Open the terminal in 
 ```bash
 git clone https://github.com/CodeCrafter-tech73/TaskFlow.git
 cd TaskFlow
