@@ -30,6 +30,14 @@ git clone https://github.com/CodeCrafter-tech73/TaskFlow.git
 cd TaskFlow
 npm install
 ```
+If you find scripts that are blocked during npm install use
+```bash
+npm install-scripts approve <insert script name here)
+```
+and then rerun 
+```bash
+npm install
+```
 
 ## npm Commands
 
