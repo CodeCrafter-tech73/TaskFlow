@@ -1,3 +1,6 @@
+#Ignore the tempory files for cyber safety reasons. It should be untracked in the git repository. 
+/.wrangler/tmp
+
 # Logs
 logs
 *.log
