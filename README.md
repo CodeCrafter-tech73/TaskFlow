@@ -48,6 +48,8 @@ npm run build
 npx wrangler d1 migrations apply taskflow-db --remote
 npx wrangler deploy
 ```
+## Update: 12/9/26 
+.wrangler/tmp folder is now hidden for security purposes.
 
 ## Installation
 
